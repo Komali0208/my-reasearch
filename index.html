@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research finder</title>
+<meta name="claude:search" content="A personal tool for finding research internships with professors at IITs, IISc, IIIT Hyderabad, top NITs and other government institutes. Filter professors by institute, department and research interest, open official faculty lists, track each application from shortlisted to offer, and draft a cold email for a chosen professor to copy or save as a Gmail draft. Also lists summer research programmes. Has light, dark and automatic colour modes. Like a CRM or job application tracker for academic outreach.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Instrument+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{const m=localStorage.getItem("rf-mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m}catch(e){}</script>
+<style>
+/* VOICE: plain, exact; a student's research outreach desk.
+   IDEA: a scientific plate: prussian title field, carmine for the one thing to do next.
+   PICTURE: the application pipeline and the professor directory itself.
+   TYPE: Literata titles, Instrument Sans for the working UI. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebf0);--mute:light-dark(#566070,#a5acb9);--hd:light-dark(#0b4f8a,#0c2c4c);--pr:light-dark(#0b4f8a,#8cbcef);--car:light-dark(#c1121f,#ff7070);--plane:light-dark(#eef3f9,#18202b);--plane2:light-dark(#f6f8fb,#141a22);--line:light-dark(#cdd5df,#2d3644);--red:#c1121f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1}
+h1{font-size:clamp(32px,4.4vw,48px);margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;margin:0 0 12px}h3{font-size:17px;margin:0 0 6px;line-height:1.3}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
+a{color:var(--pr)}
+header.band{background:var(--hd);color:#fff;padding-bottom:0}
+header .mute{color:#d3e2f3}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mode{display:flex;border:1px solid #ffffff80}
+.mode button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:0;background:transparent;color:#fff;cursor:pointer}
+.mode button[aria-pressed=true]{background:#fff;color:#0b4f8a;font-weight:700}
+.mode button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:18px}
+.pipe button{all:unset;cursor:pointer;background:var(--bg);color:var(--ink);padding:12px 14px;min-height:44px}
+.pipe button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.pipe b{display:block;font-family:Literata,Georgia,serif;font-size:clamp(26px,3.4vw,38px);line-height:1}
+.pipe span{font-size:13px;color:var(--mute)}
+.pipe .due{background:var(--red);color:#fff}.pipe .due span{color:#fff}
+nav{display:flex;gap:2px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;padding:12px 18px;color:#fff;text-decoration:none;font-weight:500}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.view{display:none}.view.on{display:block}
+.side{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+@media(max-width:900px){.side,.two{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-weight:700;margin-bottom:8px;padding:0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);cursor:pointer;min-height:40px;font-size:15px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label:has(input:checked){background:var(--pr);color:var(--bg);border-color:var(--pr)}
+.chips label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+input[type=text],input[type=url],input[type=email],input[type=search],input[type=date],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+label.f{display:block;font-size:14px;font-weight:500;margin-bottom:12px}label.f>input,label.f>select,label.f>textarea{margin-top:4px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:40px;cursor:pointer}label.ck input{width:18px;height:18px;accent-color:var(--pr)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.btn{font:inherit;font-weight:500;font-size:15px;min-height:44px;padding:10px 16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.main{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.on{background:var(--pr);border-color:var(--pr);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.box{background:var(--plane);padding:16px;margin-bottom:16px}
+.box h3{margin-bottom:8px}
+.links{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+.links a{padding:4px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.card{background:var(--plane);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card .who{font-size:14px;color:var(--mute)}
+.card .acts{margin-top:auto}
+.tag{all:unset;cursor:pointer;display:inline-block;font-size:13px;padding:2px 8px;background:var(--bg);margin:2px 4px 0 0;border:1px solid var(--line)}
+.tag:focus-visible{outline:2px solid var(--pr)}
+.st{display:inline-block;font-size:13px;padding:2px 8px;background:var(--pr);color:var(--bg)}
+.st.due{background:var(--red);color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input,.tools select{width:auto;flex:1 1 180px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td select{min-height:36px;padding:4px 8px;font-size:15px}
+.red{color:var(--car);font-weight:700}.nowrap{white-space:nowrap}
+.empty{padding:28px;background:var(--plane2);text-align:center}
+.note{font-size:14px;background:var(--plane2);padding:10px 12px;margin-top:10px;border-left:3px solid var(--pr)}
+.bars>div{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.bars i{display:block;height:14px;background:var(--plane)}.bars i b{display:block;height:100%;background:var(--pr)}
+.bars>div>b{text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpis div{background:var(--plane);padding:12px 14px}.kpis b{display:block;font-family:Literata,Georgia,serif;font-size:30px;line-height:1.1}
+.mail{background:var(--plane);padding:16px}
+.mail textarea{min-height:360px;font-size:16px;line-height:1.55}
+.wc{font-size:14px}
+.prog{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+@media(max-width:600px){.prog{grid-template-columns:minmax(0,1fr)}}
+.meter{height:10px;background:var(--plane);margin:6px 0 14px}.meter b{display:block;height:100%;background:var(--pr)}
+dialog{border:1px solid var(--ink);padding:0;max-width:640px;width:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}dialog form{padding:22px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.ai{border:1px solid var(--pr);padding:14px 16px;margin-top:14px}
+.ai pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:8px 0 0}
+details summary{cursor:pointer;font-weight:700;min-height:36px}
+footer.band{background:var(--plane);font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+<div class="top"><h1>Research finder</h1><div class="mode" role="group" aria-label="Colour mode"><button type="button" data-mode="auto">Auto</button><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div></div>
+<p class="mute">Professors at IITs, IISc, IIIT Hyderabad and top NITs. Find a lab, write to them, and keep count of every reply.</p>
+<div class="pipe" id="pipe"></div>
+<nav aria-label="Views"><a href="#find">Find professors</a><a href="#tracker">Tracker</a><a href="#draft">Mail drafter</a><a href="#programs">Programmes</a><a href="#profile">My profile</a></nav>
+</div></header>
+
+<main>
+<!-- FIND -->
+<section class="view band" id="v-find"><div class="wrap side">
+<aside>
+<label class="f">Research interest or name<input type="search" id="q" placeholder="robotics, NLP, microfluidics..."></label>
+<fieldset><legend>Institute type</legend><div class="chips" id="ftype"></div></fieldset>
+<label class="f">Institute<select id="fi"></select></label>
+<label class="f">Department<select id="fd"></select></label>
+<label class="ck"><input type="checkbox" id="fhide"> Hide professors I'm already tracking</label>
+<p style="margin-top:12px"><button class="btn" type="button" id="addProf">Add a professor</button></p>
+<div class="box" style="margin-top:16px" id="offl"></div>
+</aside>
+<div>
+<div class="box ai" id="disc" hidden>
+<h3>Find more with Claude</h3>
+<p class="small mute">Searches the web, mainly official faculty pages, for professors that match your filters. Check each one before you add them.</p>
+<div class="acts"><button class="btn main" type="button" id="discBtn">Search the web for professors</button></div>
+<div id="discOut"></div>
+</div>
+<p class="small mute" id="count"></p>
+<div class="cards" id="cards"></div>
+<p style="margin-top:16px"><button class="btn" type="button" id="more" hidden>Show more</button></p>
+<p class="note">The listed professors come from Claude's own knowledge and are not a complete list. People move and retire, so open their faculty page before you write. For everyone in a department, use the official faculty lists on the left.</p>
+</div>
+</div></section>
+
+<!-- TRACKER -->
+<section class="view band" id="v-tracker"><div class="wrap">
+<div class="kpis" id="kpis"></div>
+<div class="tools">
+<input type="search" id="tq" placeholder="Search name, institute, notes">
+<select id="tst" aria-label="Stage"><option value="">All stages</option></select>
+<select id="tin" aria-label="Institute"><option value="">All institutes</option></select>
+<button class="btn" type="button" id="dueBtn">Follow-ups due</button>
+</div>
+<div id="tbl"></div>
+<div class="two" style="margin-top:28px">
+<div><h2>Where you have written</h2><div class="bars" id="byInst"></div></div>
+<div><h2>By department</h2><div class="bars" id="byDept"></div></div>
+</div>
+<p class="small mute" id="saveState" style="margin-top:16px"></p>
+<p class="acts"><button class="btn sm" type="button" id="csvCopy">Copy as CSV</button><button class="btn sm" type="button" id="csvDl" hidden>Download CSV</button></p>
+</div></section>
+
+<!-- DRAFT -->
+<section class="view band" id="v-draft"><div class="wrap two">
+<div>
+<h2>Who are you writing to?</h2>
+<label class="f">Professor<input type="search" id="dpq" list="dpl" placeholder="Start typing a name"></label>
+<datalist id="dpl"></datalist>
+<div id="dsel" class="box"></div>
+<div class="row">
+<label class="f">Kind of mail<select id="dk">
+<option value="first">First request for an internship</option>
+<option value="remote">Remote or part-time project</option>
+<option value="follow">Follow-up after no reply</option>
+<option value="thanks">Reply after they answered</option>
+</select></label>
+<label class="f">Tone<select id="dtone"><option value="formal">Formal</option><option value="warm">Warm</option><option value="concise">Very short</option></select></label>
+</div>
+<label class="f">Research area to mention<input type="text" id="darea" list="dal" placeholder="e.g. microfluidics for diagnostics"></label>
+<datalist id="dal"></datalist>
+<label class="f">What of their work you read (makes the biggest difference)<textarea id="dhook" placeholder="e.g. your 2025 paper on low-cost paper microfluidic devices for anaemia screening"></textarea></label>
+<label class="f">Their email<input type="email" id="dem" placeholder="Copy it from their faculty page"></label>
+<label class="f">Anything else to say<textarea id="dx" placeholder="e.g. I can stay for 10 weeks and I have my own laptop with a GPU"></textarea></label>
+<div class="ai" id="aiBox" hidden>
+<h3>Ask Claude</h3>
+<p class="small mute">Looking up their work sends only the professor's name and institute to a web search. Writing the mail uses your profile.</p>
+<div class="acts"><button class="btn" type="button" id="aiLook">Look up their recent work</button><button class="btn main" type="button" id="aiWrite">Write this mail with Claude</button></div>
+<div id="aiOut"></div>
+</div>
+</div>
+<div>
+<h2>Your mail</h2>
+<div class="mail">
+<label class="f">Subject<input type="text" id="ms"></label>
+<label class="f">Body<textarea id="mb"></textarea></label>
+<p class="wc mute" id="wc"></p>
+<div class="acts">
+<button class="btn main" type="button" data-cp="all">Copy subject and body</button>
+<button class="btn" type="button" data-cp="s">Copy subject</button>
+<button class="btn" type="button" data-cp="b">Copy body</button>
+<a class="btn" id="mto" target="_blank" rel="noopener" hidden>Open in mail app</a>
+<button class="btn" type="button" id="reset" hidden>Back to the template</button>
+</div>
+<p class="small mute" id="mtoTxt" style="margin-top:8px"></p>
+<div class="acts" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+<button class="btn" type="button" id="saveDraft">Save draft in tracker</button>
+<button class="btn" type="button" id="markSent">I sent it: mark as mailed</button>
+</div>
+<div id="gmBox" hidden style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+<h3>Save to Gmail</h3>
+<p class="small mute">Puts this mail in the drafts of your student Gmail account. Nothing is sent: open the draft, check it and press Send in Gmail.</p>
+<label class="f" id="cvWrap" hidden>CV to attach (PDF; picked again each visit, stored nowhere else)<input type="file" id="cvf" accept="application/pdf"></label>
+<div class="acts"><button class="btn main" type="button" id="gmBtn">Save to Gmail drafts</button></div>
+<p class="small" id="gmOut" style="margin:8px 0 0"></p>
+</div>
+</div>
+<details style="margin-top:16px" open><summary>Before you send</summary>
+<ul class="small" style="padding-left:20px;margin:6px 0 0">
+<li>One professor per mail, never a group mail or BCC.</li>
+<li>Name one thing of theirs you read. It shows you chose them.</li>
+<li>Keep it under 200 words. Attach a one-page CV as a PDF, named with your name.</li>
+<li>Send on a weekday morning, Indian time. Follow up once after 3 days, then move on to the next professor.</li>
+<li>Do not write to two professors in the same lab at the same time.</li>
+</ul></details>
+<p class="small mute" style="margin-top:10px">Fill in <a href="#profile">My profile</a> once and every mail uses it.</p>
+</div>
+</div></section>
+
+<!-- PROGRAMMES -->
+<section class="view band" id="v-programs"><div class="wrap two">
+<div>
+<h2>Formal summer programmes</h2>
+<p class="mute">Apply to these alongside your cold mails. The windows are their usual pattern, not this year's dates: open the search for the current notice.</p>
+<div id="progs"></div>
+</div>
+<div>
+<div class="box"><h3>When to write</h3>
+<p>For a May to July internship, most professors decide between January and March. Mid-December to January is a good time for first mails, so send in batches and follow up after 3 days; programme deadlines cluster in January and February.</p></div>
+<h2>Other government places worth writing to</h2>
+<div id="others"></div>
+</div>
+</div></section>
+
+<!-- PROFILE -->
+<section class="view band" id="v-profile"><div class="wrap two">
+<form id="pfm" onsubmit="return false">
+<h2>About you</h2>
+<p class="mute">The mail drafter uses this. It is saved privately for you.</p>
+<div class="meter"><b id="pmeter"></b></div>
+<div class="row"><label class="f">Full name<input type="text" id="p-name" autocomplete="name"></label>
+<label class="f">College<input type="text" id="p-college" placeholder="e.g. NIT Warangal"></label></div>
+<div class="row"><label class="f">Degree<select id="p-degree"><option>B.Tech</option><option>B.E.</option><option>B.Sc</option><option>Dual degree</option><option>M.Tech</option><option>M.Sc</option><option>MS</option></select></label>
+<label class="f">Year<select id="p-year"><option>first-year</option><option>second-year</option><option selected>third-year</option><option>fourth-year</option><option>final-year</option></select></label></div>
+<div class="row"><label class="f">Branch<input type="text" id="p-branch" placeholder="e.g. Mechanical Engineering"></label>
+<label class="f">CGPA (leave empty to leave it out)<input type="text" id="p-cgpa" placeholder="e.g. 8.7/10"></label></div>
+<label class="f">Skills and tools<input type="text" id="p-skills" placeholder="e.g. Python, MATLAB, SolidWorks, ANSYS Fluent"></label>
+<label class="f">Projects and experience, one per line<textarea id="p-projects" placeholder="Built a CFD model of flow in a microchannel heat sink (ANSYS), validated against published data&#10;Summer intern at a manufacturing firm: reduced cycle time on a CNC line by 12%"></textarea></label>
+<label class="f">Achievements, one line<input type="text" id="p-ach" placeholder="e.g. Top 1% in JEE Main; finalist, Smart India Hackathon"></label>
+<div class="row"><label class="f">CV link (Google Drive or website)<input type="url" id="p-cv" placeholder="https://"></label>
+<label class="f">GitHub, LinkedIn or website<input type="text" id="p-links"></label></div>
+<div class="row"><label class="f">Phone for your signature<input type="text" id="p-phone"></label>
+<label class="f">Your email for the signature<input type="email" id="p-email"></label></div>
+<div class="row"><label class="f">When you are free<input type="text" id="p-period" placeholder="May to July 2027"></label>
+<label class="f">How you can work<select id="p-mode"><option value="onsite">In person at the lab</option><option value="either">In person or remotely</option><option value="remote">Remotely</option></select></label></div>
+</form>
+<div>
+<h2>How the drafter uses it</h2>
+<p>Your first line says who you are: name, year, branch, college and CGPA if you give it. The first two or three projects become a short list of relevant work. Skills go in one sentence. The signature carries your phone, email and links.</p>
+<p>Write projects as results, not duties: what you built, with what, and what number changed.</p>
+<div class="note">Nothing here is shared with professors until you paste a mail yourself.</div>
+</div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+<p>Faculty lists link to a Google search of each institute's own website, so they stay current. Professor details shown here were compiled by Claude and may be out of date.</p>
+</div></footer>
+
+<!-- tracker dialog -->
+<dialog id="tdlg"><form id="tf" method="dialog">
+<h2 id="tdT">Edit application</h2>
+<p class="mute" id="tdW"></p>
+<div class="row"><label class="f">Stage<select name="status"></select></label>
+<label class="f">Kind<select name="type"><option>Summer internship</option><option>Remote project</option><option>Winter internship</option><option>Semester project or thesis</option><option>Programme application</option><option>Other</option></select></label></div>
+<div class="row"><label class="f">Mailed on<input type="date" name="mailed"></label>
+<label class="f">Next follow-up<input type="date" name="follow"></label></div>
+<div class="row"><label class="f">Their email<input type="email" name="email"></label>
+<label class="f">Priority<select name="pri"><option value="2">Normal</option><option value="1">High</option><option value="3">Low</option></select></label></div>
+<label class="f">Notes<textarea name="notes" placeholder="What they replied, who to talk to, deadlines"></textarea></label>
+<p class="acts"><button class="btn main" value="save">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn" type="button" id="tdel">Remove from tracker</button></p>
+</form></dialog>
+
+<!-- professor dialog -->
+<dialog id="pdlg"><form id="pf" method="dialog">
+<h2 id="pdT">Add a professor</h2>
+<div class="row"><label class="f">Name<input type="text" name="name" required></label>
+<label class="f">Designation<input type="text" name="desig" placeholder="Associate Professor"></label></div>
+<div class="row"><label class="f">Institute<select name="inst"></select></label>
+<label class="f">Department<select name="dept"></select></label></div>
+<label class="f">Research interests, comma separated<input type="text" name="tags"></label>
+<div class="row"><label class="f">Email<input type="email" name="email"></label>
+<label class="f">Faculty page<input type="url" name="url" placeholder="https://"></label></div>
+<p class="acts"><button class="btn main" value="save">Save</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn" type="button" id="pdel" hidden>Remove from list</button></p>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- reference data ---------- */
+const INST=[
+["iitb","IIT Bombay","IIT","iitb.ac.in"],["iitd","IIT Delhi","IIT","iitd.ac.in"],["iitm","IIT Madras","IIT","iitm.ac.in"],["iitk","IIT Kanpur","IIT","iitk.ac.in"],["iitkgp","IIT Kharagpur","IIT","iitkgp.ac.in"],["iitr","IIT Roorkee","IIT","iitr.ac.in"],["iitg","IIT Guwahati","IIT","iitg.ac.in"],["iith","IIT Hyderabad","IIT","iith.ac.in"],["iitbhu","IIT (BHU) Varanasi","IIT","iitbhu.ac.in"],["iitism","IIT (ISM) Dhanbad","IIT","iitism.ac.in"],["iiti","IIT Indore","IIT","iiti.ac.in"],["iitgn","IIT Gandhinagar","IIT","iitgn.ac.in"],["iitrpr","IIT Ropar","IIT","iitrpr.ac.in"],["iitj","IIT Jodhpur","IIT","iitj.ac.in"],["iitp","IIT Patna","IIT","iitp.ac.in"],["iitmandi","IIT Mandi","IIT","iitmandi.ac.in"],["iitbbs","IIT Bhubaneswar","IIT","iitbbs.ac.in"],["iittp","IIT Tirupati","IIT","iittp.ac.in"],["iitpkd","IIT Palakkad","IIT","iitpkd.ac.in"],["iitdh","IIT Dharwad","IIT","iitdh.ac.in"],["iitbhilai","IIT Bhilai","IIT","iitbhilai.ac.in"],["iitgoa","IIT Goa","IIT","iitgoa.ac.in"],["iitjammu","IIT Jammu","IIT","iitjammu.ac.in"],
+["iisc","IISc Bangalore","IISc","iisc.ac.in"],
+["iiith","IIIT Hyderabad","IIIT","iiit.ac.in"],["iiitd","IIIT Delhi","IIIT","iiitd.ac.in"],
+["nitt","NIT Tiruchirappalli","NIT","nitt.edu"],["nitk","NIT Karnataka, Surathkal","NIT","nitk.ac.in"],["nitrkl","NIT Rourkela","NIT","nitrkl.ac.in"],
+["iiserp","IISER Pune","Other","iiserpune.ac.in"],["isi","ISI Kolkata","Other","isical.ac.in"]
+].map(([k,n,t,d])=>({k,n,t,d}));
+const TYPES=["IIT","IISc","IIIT","NIT","Other"];
+const DEPTS=[
+["cse","Computer Science","computer science"],["ee","Electrical Engineering","electrical engineering"],["ece","Electronics and Communication","electronics communication"],["me","Mechanical Engineering","mechanical engineering"],["ae","Aerospace Engineering","aerospace engineering"],["ce","Civil Engineering","civil engineering"],["ch","Chemical Engineering","chemical engineering"],["mm","Metallurgy and Materials","materials science metallurgical"],["bio","Biosciences and Biotech","biotechnology bioengineering"],["bme","Biomedical Engineering","biomedical engineering"],["ed","Engineering Design","engineering design"],["am","Applied Mechanics","applied mechanics"],["dsai","Data Science and AI","data science artificial intelligence"],["en","Energy and Sustainability","energy science engineering"],["es","Earth and Climate Science","earth climate science"],["des","Design and HCI","design"],["cog","Neuroscience and Cognitive Science","cognitive science neuroscience"],["ph","Physics","physics"],["cy","Chemistry","chemistry"],["ma","Mathematics","mathematics"],["ie","Industrial and Systems Engg","industrial systems engineering"],["oe","Ocean Engineering","ocean engineering"],["mn","Mining Engineering","mining engineering"],["tx","Textile Engineering","textile"],["hss","Humanities and Social Sciences","humanities social sciences"],["mgmt","Management","management"]
+].map(([k,n,s])=>({k,n,s}));
+const RAW=`Soumen Chakrabarti|iitb|cse|Information retrieval, graph machine learning, NLP
+Sunita Sarawagi|iitb|cse|Machine learning, NLP, databases
+Ganesh Ramakrishnan|iitb|cse|Machine learning, NLP, data subset selection
+Pushpak Bhattacharyya|iitb|cse|NLP, machine translation, sentiment analysis
+Preethi Jyothi|iitb|cse|Speech recognition, multilingual NLP
+Supratik Chakraborty|iitb|cse|Formal verification, logic, automata
+Parag Chaudhuri|iitb|cse|Computer graphics, animation, simulation
+Bhaskaran Raman|iitb|cse|Wireless networks, technology for education
+Amit Sethi|iitb|ee|Computational pathology, deep learning, medical imaging
+Udayan Ganguly|iitb|ee|Nanoelectronics, neuromorphic devices
+Maryam Shojaei Baghini|iitb|ee|Analog and mixed-signal circuits, sensors
+Kumar Appaiah|iitb|ee|Communications, signal processing
+Amit Agrawal|iitb|me|Microfluidics, rarefied gas flows, turbulence
+Prasanna S. Gandhi|iitb|me|Mechatronics, MEMS, 3D printing
+Ramesh Singh|iitb|me|Micromachining, manufacturing processes
+Atul Sharma|iitb|me|Computational fluid dynamics, heat transfer
+Asim Tewari|iitb|me|Manufacturing, machine learning for manufacturing
+Hemendra Arya|iitb|ae|Unmanned aerial vehicles, flight dynamics
+Rajkumar S. Pant|iitb|ae|Aircraft design, lighter-than-air systems
+Rochish Thaokar|iitb|ch|Soft matter, electrohydrodynamics, drops and vesicles
+Jhumpa Adhikari|iitb|ch|Molecular simulation, thermodynamics
+Sanjay Mahajani|iitb|ch|Reaction engineering, waste to energy
+Subimal Ghosh|iitb|es|Hydroclimatology, climate change, monsoon
+Ravi Sinha|iitb|ce|Earthquake engineering, structural dynamics
+Deepankar Choudhury|iitb|ce|Geotechnical earthquake engineering
+Chetan Singh Solanki|iitb|en|Solar photovoltaics, energy access
+Debjani Paul|iitb|bio|Microfluidics, point-of-care diagnostics
+Ambarish Kunwar|iitb|bio|Biophysics, molecular motors, modelling
+Kiran Kondabagil|iitb|bio|Virology, giant viruses
+Prita Pant|iitb|mm|Deformation of metals, microstructure
+M. P. Gururajan|iitb|mm|Computational materials science, phase-field modelling
+Anirudha Joshi|iitb|des|Human-computer interaction, interaction design
+Mausam|iitd|cse|NLP, AI, information extraction
+Parag Singla|iitd|cse|Machine learning, neuro-symbolic AI, graphical models
+Sayan Ranu|iitd|cse|Graph machine learning, data mining
+Chetan Arora|iitd|cse|Computer vision, egocentric vision
+Rijurekha Sen|iitd|cse|Urban sensing, computing for social good
+Aaditeshwar Seth|iitd|cse|ICT for development, social computing
+Sorav Bansal|iitd|cse|Compilers, operating systems
+Naveen Garg|iitd|cse|Algorithms, approximation algorithms
+Amitabha Bagchi|iitd|cse|Algorithms, networks, data structures
+Tanmoy Chakraborty|iitd|ee|NLP, social computing, large language models
+Manan Suri|iitd|ee|Neuromorphic hardware, non-volatile memory
+Sumeet Agarwal|iitd|ee|Machine learning, complex systems
+Jayadeva|iitd|ee|Machine learning, neural networks
+Brejesh Lall|iitd|ee|Signal processing, multimedia
+Subir Kumar Saha|iitd|me|Robotics, multibody dynamics
+Sunil Jha|iitd|me|Additive manufacturing, finishing processes
+Sudipto Mukherjee|iitd|me|Mechanical design, biomechanics
+Anurag S. Rathore|iitd|ch|Bioprocessing, biopharmaceutical manufacturing
+Shalini Gupta|iitd|ch|Nano-biotechnology, diagnostics
+Dipti Ranjan Sahoo|iitd|ce|Structural and earthquake engineering
+Arvind K. Nema|iitd|ce|Environmental engineering, waste management
+Ritu Kulshreshtha|iitd|bio|Cancer biology, microRNAs
+Bhuvanesh Gupta|iitd|tx|Biomedical textiles, biomaterials
+Balaraman Ravindran|iitm|dsai|Reinforcement learning, network analysis, responsible AI
+Karthik Raman|iitm|dsai|Systems biology, computational biology
+Mitesh M. Khapra|iitm|cse|NLP for Indian languages, deep learning
+Chester Rebeiro|iitm|cse|Hardware security, side-channel attacks
+Madhu Mutyam|iitm|cse|Computer architecture, memory systems
+Shweta Agrawal|iitm|cse|Cryptography
+John Augustine|iitm|cse|Distributed algorithms
+Sutanu Chakraborti|iitm|cse|Case-based reasoning, text mining
+David Koilpillai|iitm|ee|Wireless communications, 5G
+Radha Krishna Ganti|iitm|ee|Wireless networks, 5G
+Andrew Thangaraj|iitm|ee|Coding theory, information theory
+Anil Prabhakar|iitm|ee|Photonics, quantum communication
+Kaushik Mitra|iitm|ee|Computational imaging, computer vision
+Umesh S.|iitm|ee|Speech recognition, speech technology for Indian languages
+Boby George|iitm|ee|Sensors, instrumentation
+Nitin Chandrachoodan|iitm|ee|VLSI, hardware for signal processing
+Arun K. Tangirala|iitm|ch|Process data analytics, system identification
+Rajnish Kumar|iitm|ch|Gas hydrates, carbon capture
+R. I. Sujith|iitm|ae|Thermoacoustics, combustion instability, complex systems
+T. Asokan|iitm|ed|Robotics, autonomous systems
+Sujatha Srinivasan|iitm|ed|Rehabilitation engineering, assistive devices
+Venkatesh Balasubramanian|iitm|ed|Ergonomics, human factors, biomechanics
+Mahesh V. Panchagnula|iitm|am|Multiphase flows, sprays, interfaces
+Ligy Philip|iitm|ce|Environmental engineering, water treatment
+Manu Santhanam|iitm|ce|Concrete technology, cement chemistry
+Radhakrishna G. Pillai|iitm|ce|Concrete durability, corrosion
+Sandeep K. Shukla|iitk|cse|Cyber security, cyber-physical systems
+Purushottam Kar|iitk|cse|Machine learning, optimization
+Piyush Rai|iitk|cse|Bayesian machine learning, deep generative models
+Arnab Bhattacharya|iitk|cse|Databases, data mining
+Amey Karkare|iitk|cse|Program analysis, intelligent tutoring for programming
+Ashutosh Modi|iitk|cse|NLP, legal NLP, affective computing
+Subhajit Roy|iitk|cse|Program analysis, verification, synthesis
+Indranil Saha|iitk|cse|Robotics, formal methods, cyber-physical systems
+Nisheeth Srivastava|iitk|cog|Computational cognitive science, decision making
+Nishchal K. Verma|iitk|ee|Machine learning, fault diagnosis, intelligent systems
+Ketan Rajawat|iitk|ee|Optimization, signal processing, learning
+Yogesh Singh Chauhan|iitk|ee|Semiconductor device modelling, compact models
+Baquer Mazhari|iitk|ee|Organic and flexible electronics
+Rajesh M. Hegde|iitk|ee|Acoustic signal processing, speech
+Adrish Banerjee|iitk|ee|Coding theory, wireless communications
+Ashish Dutta|iitk|me|Robotics, exoskeletons, rehabilitation
+Bishakh Bhattacharya|iitk|me|Smart materials, vibration control
+Shantanu Bhattacharya|iitk|me|Microsystems, MEMS, microfluidics
+J. Ramkumar|iitk|me|Micromanufacturing, sustainable manufacturing
+Abhishek|iitk|ae|Helicopters, UAVs, rotorcraft dynamics
+Debopam Das|iitk|ae|Experimental fluid mechanics, flapping flight
+Sachchida Nand Tripathi|iitk|ce|Aerosols, air quality, climate
+Mukesh Sharma|iitk|ce|Air quality, environmental engineering
+Raj Ganesh S. Pala|iitk|ch|Catalysis, energy materials, computation
+Siddhartha Panda|iitk|ch|Plasma processing, nanofabrication, sensors
+Ashok Kumar|iitk|bio|Biomaterials, tissue engineering
+Dhirendra S. Katti|iitk|bio|Tissue engineering, drug delivery
+Kantesh Balani|iitk|mm|Biomaterials, ceramics, coatings
+Pabitra Mitra|iitkgp|cse|Machine learning, information retrieval
+Animesh Mukherjee|iitkgp|cse|NLP, social computing, AI fairness
+Niloy Ganguly|iitkgp|cse|Complex networks, social computing
+Pawan Goyal|iitkgp|cse|NLP, scientific text mining
+Sudeshna Sarkar|iitkgp|cse|Machine learning, NLP
+Partha Pratim Chakrabarti|iitkgp|cse|AI, CAD for VLSI
+Debdeep Mukhopadhyay|iitkgp|cse|Hardware security, cryptography
+Sandip Chakraborty|iitkgp|cse|Networks, pervasive and mobile computing
+Saptarshi Ghosh|iitkgp|cse|Social computing, legal AI
+Jayanta Mukhopadhyay|iitkgp|cse|Image processing, computer vision
+Aurobinda Routray|iitkgp|ee|Signal processing, affective computing, instrumentation
+Mrigank Sharad|iitkgp|ece|Low-power VLSI, neuromorphic circuits
+Dilip Kumar Pratihar|iitkgp|me|Robotics, soft computing
+Suman Chakraborty|iitkgp|me|Microfluidics, biomedical microdevices
+Sirshendu De|iitkgp|ch|Membrane separation, water treatment
+Rajib Maity|iitkgp|ce|Hydroclimatology, statistical hydrology
+Bhargab Maitra|iitkgp|ce|Transportation planning, travel behaviour
+Partha Pratim Roy|iitr|cse|Computer vision, document analysis, brain-computer interfaces
+Balasubramanian Raman|iitr|cse|Computer vision, multimedia
+Durga Toshniwal|iitr|cse|Data mining, big data analytics
+Ashish Anand|iitg|cse|Bioinformatics, machine learning, NLP
+Hemangee K. Kapoor|iitg|cse|Computer architecture, memory systems
+Prithwijit Guha|iitg|ee|Computer vision, robotics
+Shyamanta M. Hazarika|iitg|me|Robotics, AI, assistive technology
+Dipankar Bandyopadhyay|iitg|ch|Soft matter, microfluidics
+Vineeth N. Balasubramanian|iith|cse|Deep learning, explainable AI, computer vision
+Srijith P. K.|iith|cse|Machine learning, NLP, Bayesian methods
+Maunendra Sankar Desarkar|iith|cse|Information retrieval, recommender systems, NLP
+Sathya Peri|iith|cse|Distributed systems, concurrency, blockchain
+Kiran Kumar Kuchi|iith|ee|5G and 6G wireless
+Sumohana S. Channappayya|iith|ee|Image and video quality, computer vision
+Soumya Jana|iith|ee|Signal processing, biomedical signals
+Amit Acharyya|iith|ee|VLSI, biomedical circuits
+Renu John|iith|bme|Biophotonics, medical imaging
+Mohan Raghavan|iith|bme|Computational neuroscience
+Chandra Shekhar Sharma|iith|ch|Carbon nanomaterials, energy storage
+Nipun Batra|iitgn|cse|Machine learning for sustainability, energy, air quality
+Anirban Dasgupta|iitgn|cse|Algorithms, data mining
+Mayank Singh|iitgn|cse|NLP, scientific document processing
+Shanmuganathan Raman|iitgn|cse|Computer vision, graphics
+Joycee Mekie|iitgn|ee|VLSI, low-power memory design
+Vimal Mishra|iitgn|ce|Hydrology, climate, droughts
+Udit Bhatia|iitgn|ce|Infrastructure resilience, climate
+Madhu Vadali|iitgn|me|Robotics, mechanisms
+Krishna Prasad Miyapuram|iitgn|cog|Cognitive neuroscience, EEG
+Sudarshan Iyengar|iitrpr|cse|Complex networks, crowdsourcing, Wikipedia
+Mayank Vatsa|iitj|cse|Biometrics, face recognition, trustworthy AI
+Richa Singh|iitj|cse|Biometrics, trustworthy AI, medical imaging
+Sriparna Saha|iitp|cse|NLP, multi-objective optimization
+Varun Dutt|iitmandi|cse|Applied cognitive science, cognitive modelling
+Aditya Nigam|iitmandi|cse|Biometrics, computer vision
+Arnav Bhavsar|iitmandi|cse|Computer vision, medical imaging
+Chiranjib Bhattacharyya|iisc|cse|Machine learning, optimization
+Shalabh Bhatnagar|iisc|cse|Reinforcement learning, stochastic optimization
+R. Govindarajan|iisc|cse|Compilers, high-performance computing
+Uday Kumar Reddy Bondhugula|iisc|cse|Compilers, polyhedral optimization, MLIR
+Arpita Patra|iisc|cse|Cryptography, secure computation
+R. Venkatesh Babu|iisc|dsai|Computer vision, deep learning
+Sashikumaar Ganesan|iisc|dsai|Computational mathematics, scientific machine learning
+Phaneendra K. Yalavarthy|iisc|dsai|Medical imaging, image reconstruction
+Danish Pruthi|iisc|dsai|NLP, trustworthy AI
+Chandra Sekhar Seelamantula|iisc|ee|Signal processing, image processing
+Prasanta Kumar Ghosh|iisc|ee|Speech processing, healthcare AI
+Kunal Narayan Chaudhury|iisc|ee|Image processing, optimization
+Aditya Gopalan|iisc|ece|Reinforcement learning, bandits
+Navakanta Bhat|iisc|ece|Nanoelectronics, sensors
+Ashitava Ghosal|iisc|me|Robotics, mechanisms
+G. K. Ananthasuresh|iisc|me|Compliant mechanisms, MEMS, design
+Debasish Ghose|iisc|ae|Guidance and control, multi-robot systems
+Gopalan Jagadeesh|iisc|ae|Shock waves, hypersonics
+Amaresh Chakrabarti|iisc|des|Design research, creativity, product design
+Pradipta Biswas|iisc|des|HCI, accessibility, eye tracking
+Rahul Roy|iisc|ch|Single-molecule biophysics
+Prabeer Barpanda|iisc|mm|Battery materials, energy storage
+Satyam Suwas|iisc|mm|Texture, deformation of metals
+Kaushik Chatterjee|iisc|mm|Biomaterials, 3D printing for tissue engineering
+Pradeep P. Mujumdar|iisc|ce|Hydrology, climate impacts on water
+Ashish Verma|iisc|ce|Transportation engineering, sustainable mobility
+S. P. Arun|iisc|cog|Visual neuroscience, object recognition
+Supratim Ray|iisc|cog|Neural oscillations, brain signals
+Sridharan Devarajan|iisc|cog|Attention, computational neuroscience
+Aditya Murthy|iisc|cog|Motor control, decision making
+C. V. Jawahar|iiith|cse|Computer vision, document image analysis
+P. J. Narayanan|iiith|cse|Computer graphics, computer vision, GPU computing
+Vasudeva Varma|iiith|cse|Information retrieval, NLP
+Manish Shrivastava|iiith|cse|NLP, machine translation
+Radhika Mamidi|iiith|cse|Computational linguistics, dialogue systems
+Ponnurangam Kumaraguru|iiith|cse|Privacy, social computing, AI for social good
+Kamalakar Karlapalem|iiith|cse|Data mining, multi-agent systems
+K. Madhava Krishna|iiith|cse|Robotics, robot perception, navigation
+Avinash Sharma|iiith|cse|3D computer vision, human digitization
+Makarand Tapaswi|iiith|cse|Video understanding, vision and language
+Ravi Kiran Sarvadevabhatla|iiith|cse|Computer vision, sketch and document understanding
+Charu Sharma|iiith|cse|Graph machine learning
+Kannan Srinathan|iiith|cse|Cryptography, distributed computing
+U. Deva Priyakumar|iiith|cy|Computational chemistry, AI for drug discovery
+Vinod P. K.|iiith|bio|Computational systems biology
+Nita Parekh|iiith|bio|Bioinformatics, genomics
+Bapi Raju Surampudi|iiith|cog|Cognitive science, computational neuroscience
+K. S. Rajan|iiith|es|Spatial informatics, remote sensing
+Lalitha Vadlamani|iiith|ece|Coding theory, distributed storage
+Prasad Krishnan|iiith|ece|Information theory, coded caching
+Aftab M. Hussain|iiith|ece|Flexible electronics, sensors, IoT
+Anil Kumar Vuppala|iiith|ece|Speech processing
+Rajiv Ratn Shah|iiitd|cse|Multimedia, NLP, AI for social good
+Md. Shad Akhtar|iiitd|cse|NLP, multimodal learning
+Mukesh Mohania|iiitd|cse|Data management, AI in education
+Sumit J. Darak|iiitd|ece|Wireless communication, reconfigurable hardware`;
+const PROGS=[
+{n:"Summer Research Fellowship (IASc, INSA, NASc)",w:"Science and engineering students. About 8 weeks with a scientist at an IIT, IISc or a national lab.",win:"Usually opens in autumn and closes around December to January",u:"https://www.ias.ac.in",q:"IASc INSA NASc summer research fellowship 2027"},
+{n:"SURGE, IIT Kanpur",w:"Undergraduates from any institute, on a project with IIT Kanpur faculty.",win:"Usually opens in January, closes in February",u:"https://surge.iitk.ac.in",q:"SURGE IIT Kanpur 2027"},
+{n:"SPARK, IIT Roorkee",w:"Undergraduates from any institute, summer research at IIT Roorkee.",win:"Usually January to February",u:"https://spark.iitr.ac.in",q:"SPARK IIT Roorkee 2027"},
+{n:"SRIP, IIT Gandhinagar",w:"Undergraduates in any discipline, summer research internship.",win:"Usually January to February",u:"https://srip.iitgn.ac.in",q:"SRIP IIT Gandhinagar 2027"},
+{n:"Summer Fellowship Programme, IIT Madras",w:"Students from other institutes, summer work in IIT Madras labs.",win:"Usually announced early in the year",q:"IIT Madras summer fellowship programme 2027"},
+{n:"Research Internship, IIT Bombay",w:"Students from other institutes, summer research internship.",win:"Usually announced early in the year",q:"IIT Bombay research internship 2027"},
+{n:"Summer Research Fellowship, JNCASR Bengaluru",w:"Science and engineering students, summer projects in JNCASR labs.",win:"Usually closes around December to January",q:"JNCASR summer research fellowship programme 2027"},
+{n:"DAAD WISE, Germany",w:"Indian students from the third year up; funded summer research at German universities.",win:"Usually closes around October to November, for the following summer",q:"DAAD WISE scholarship"},
+{n:"Mitacs Globalink Research Internship, Canada",w:"Undergraduates; funded summer research at Canadian universities.",win:"Usually closes around September, for the following summer",q:"Mitacs Globalink research internship India"}];
+const OTHERS=["IISER Pune, Kolkata, Mohali, Bhopal","ISI Kolkata and Bangalore","TIFR Mumbai and ICTS","CSIR labs: NCL Pune, CEERI Pilani, NAL Bengaluru","ISRO centres (student projects)","DRDO laboratories","BARC Mumbai","Raman Research Institute","IIIT Bangalore and IIIT Allahabad","IISER and NISER Bhubaneswar"];
+const ST=[["shortlisted","Shortlisted"],["mailed","Mailed"],["followed","Followed up"],["replied","Replied"],["interview","Interview or call"],["offer","Offer"],["closed","No reply or declined"]];
+const ORDER=ST.map(s=>s[0]).slice(0,6);
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const[y,m,d]=s.split("-").map(Number);return ymd(new Date(y,m-1,d+n))};
+const fmtD=s=>{const[y,m,d]=(s||"").split("-").map(Number);return y?new Date(y,m-1,d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):""};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200)};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const IN=Object.fromEntries(INST.map(i=>[i.k,i])),DP=Object.fromEntries(DEPTS.map(d=>[d.k,d]));
+const iName=k=>IN[k]?.n||k||"",dName=k=>DP[k]?.n||k||"";
+const stName=k=>ST.find(s=>s[0]===k)?.[1]||k;
+const surname=n=>{const p=String(n||"").replace(/\s+/g," ").trim().split(" ").filter(w=>!/^[A-Z]\.?$/.test(w)||false);return p.length?p[p.length-1].replace(/\.$/,""):"Professor"};
+const google=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
+const scholar=p=>"https://scholar.google.com/citations?view_op=search_authors&mauthors="+encodeURIComponent(p.name+" "+iName(p.inst));
+const facLink=(i,d)=>google(`site:${IN[i].d} ${d?DP[d].s+" ":""}faculty`);
+const findPage=p=>google(`"${p.name}" site:${IN[p.inst]?.d||""}`);
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast("Copied")}catch(e){toast("Copy was blocked. Select the text and copy it.")}};
+
+/* ---------- state ---------- */
+const BASE=RAW.trim().split("\n").map(l=>{const[n,i,d,t]=l.split("|").map(s=>s.trim());return{id:slug(n+"-"+i),name:n,inst:i,dept:d,tags:t.split(",").map(s=>s.trim()).filter(Boolean),src:"seed"}});
+let custom=new Map(Object.entries(ls.get("rf-profs",{}))),track=new Map(Object.entries(ls.get("rf-track",{})));
+let profile=ls.get("rf-profile",{period:"May to July 2027",mode:"either",year:"third-year",degree:"B.Tech"});
+let PROFS=[],PBY={};
+function buildProfs(){const m=new Map(BASE.map(p=>[p.id,p]));for(const[id,p]of custom){if(p.hidden)m.delete(id);else m.set(id,{...(m.get(id)||{}),...p,id})}
+ PROFS=[...m.values()].filter(p=>p.name).sort((a,b)=>a.name.localeCompare(b.name));PBY=Object.fromEntries(PROFS.map(p=>[p.id,p]));
+ $("#dpl").innerHTML=PROFS.map(p=>`<option value="${esc(label(p))}">`).join("")}
+const label=p=>`${p.name} · ${iName(p.inst)} · ${dName(p.dept)}`;
+const store={db:null,base:"",on:{}};
+async function save(kind,id,obj){
+ if(store.on[kind]){try{const r=store.db.doc(store.base+kind+"/"+id);obj?await r.set(obj):await r.delete()}catch(e){toast("Could not save. Check your connection.")}}
+ else ls.set("rf-"+kind,Object.fromEntries(kind==="track"?track:custom))}
+function putTrack(t){t.updated=Date.now();track.set(t.id,t);renderAll();save("track",t.id,t)}
+function dropTrack(id){track.delete(id);renderAll();save("track",id,null)}
+function putProf(p){custom.set(p.id,p);buildProfs();renderAll();save("profs",p.id,p)}
+function dropProf(id){custom.delete(id);buildProfs();renderAll();save("profs",id,null)}
+let pTimer;function saveProfile(){ls.set("rf-profile",profile);clearTimeout(pTimer);pTimer=setTimeout(async()=>{if(store.on.profile){try{await store.db.doc(store.base+"meta/profile").set(profile)}catch(e){toast("Could not save your profile.")}}},700)}
+const isDue=t=>t.follow&&t.follow<=today()&&["mailed","followed"].includes(t.status);
+
+/* ---------- pipeline ---------- */
+function renderPipe(){const all=[...track.values()];const reach=k=>all.filter(t=>ORDER.indexOf(t.status)>=ORDER.indexOf(k)).length;const due=all.filter(isDue).length;
+ const tiles=[["shortlisted",all.length,"Tracked"],["mailed",reach("mailed"),"Mailed"],["replied",reach("replied"),"Replied"],["interview",reach("interview"),"Interview or call"],["offer",reach("offer"),"Offers"]];
+ $("#pipe").innerHTML=tiles.map(([k,n,l])=>`<button type="button" data-st="${k}"><b>${n}</b><span>${l}</span></button>`).join("")+`<button type="button" data-due class="${due?"due":""}"><b>${due}</b><span>Follow-ups due</span></button>`}
+$("#pipe").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;TF.due=b.hasAttribute("data-due");TF.st=b.dataset.st&&b.dataset.st!=="shortlisted"?b.dataset.st:"";$("#tst").value=TF.st;location.hash="tracker";renderTrack()});
+
+/* ---------- find ---------- */
+const F=Object.assign({q:"",type:"",inst:"",dept:"",hide:false},ls.get("rf-filter",{}));let shown=60;
+$("#ftype").innerHTML=[["","All"],...TYPES.map(t=>[t,t])].map(([v,l])=>`<label><input type="radio" name="ft" value="${v}"${F.type===v?" checked":""}>${l}</label>`).join("");
+function fillInst(){const list=INST.filter(i=>!F.type||i.t===F.type);if(F.inst&&!list.some(i=>i.k===F.inst))F.inst="";$("#fi").innerHTML=`<option value="">All institutes</option>`+list.map(i=>`<option value="${i.k}">${esc(i.n)}</option>`).join("");$("#fi").value=F.inst}
+$("#fd").innerHTML=`<option value="">All departments</option>`+DEPTS.map(d=>`<option value="${d.k}">${esc(d.n)}</option>`).join("");
+fillInst();$("#fd").value=F.dept;$("#q").value=F.q;$("#fhide").checked=F.hide;
+function match(p,q){if(!q)return 1;const hay=[p.name,...p.tags,dName(p.dept),iName(p.inst),p.desig||""].join(" ").toLowerCase();return q.split(/\s*,\s*|\s+/).filter(Boolean).every(w=>hay.includes(w))?1:0}
+function renderFind(){
+ const q=F.q.trim().toLowerCase();
+ const rows=PROFS.filter(p=>(!F.type||IN[p.inst]?.t===F.type)&&(!F.inst||p.inst===F.inst)&&(!F.dept||p.dept===F.dept)&&(!F.hide||!track.has(p.id))&&match(p,q));
+ if(q)rows.sort((a,b)=>(b.tags.join(" ").toLowerCase().includes(q)?1:0)-(a.tags.join(" ").toLowerCase().includes(q)?1:0));
+ const insts=new Set(rows.map(p=>p.inst)).size;
+ $("#count").textContent=rows.length?`${rows.length} professor${rows.length>1?"s":""} at ${insts} institute${insts>1?"s":""}`:"";
+ $("#cards").innerHTML=rows.length?rows.slice(0,shown).map(card).join(""):`<div class="empty" style="grid-column:1/-1"><h3>No one listed here yet</h3><p>Open the official faculty list on the left${$("#disc").hidden?"":", or let Claude search the web above"}. When you find someone, add them with Add a professor.</p></div>`;
+ $("#more").hidden=rows.length<=shown;$("#more").textContent=`Show more (${rows.length-shown} left)`;
+ // official lists
+ let h="";
+ if(F.inst){const i=IN[F.inst];h=`<h3>Every professor at ${esc(i.n)}</h3><p class="small mute">Opens a Google search of ${esc(i.d)} for each department's faculty page.</p><div class="links"><a href="${esc(facLink(i.k))}" target="_blank" rel="noopener">All faculty</a>${(F.dept?[DP[F.dept]]:DEPTS).map(d=>`<a href="${esc(facLink(i.k,d.k))}" target="_blank" rel="noopener">${esc(d.n)}</a>`).join("")}</div><p class="small" style="margin:10px 0 0"><a href="https://www.${esc(i.d)}" target="_blank" rel="noopener">Institute website</a></p>`}
+ else if(F.dept){const d=DP[F.dept];h=`<h3>${esc(d.n)} faculty lists</h3><p class="small mute">One link per institute, to its own website.</p><div class="links">${INST.filter(i=>!F.type||i.t===F.type).map(i=>`<a href="${esc(facLink(i.k,d.k))}" target="_blank" rel="noopener">${esc(i.n)}</a>`).join("")}</div>`}
+ else h=`<h3>Official faculty lists</h3><p class="small">Pick an institute or a department above to get links to every professor on the institutes' own websites.</p>`;
+ $("#offl").innerHTML=h;
+ ls.set("rf-filter",F)}
+function card(p){const t=track.get(p.id),u=safeUrl(p.url);
+ return`<article class="card"><div><h3>${esc(p.name)}</h3><div class="who">${esc(p.desig?p.desig+", ":"")}${esc(dName(p.dept))}, ${esc(iName(p.inst))}</div></div>
+ <div>${p.tags.map(x=>`<button type="button" class="tag" data-tag="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+ ${t?`<div><span class="st${isDue(t)?" due":""}">${esc(stName(t.status))}${isDue(t)?", follow up now":""}</span></div>`:""}
+ <div class="acts"><button class="btn sm${t?"":" main"}" type="button" data-draft="${esc(p.id)}">Draft mail</button>${t?"":`<button class="btn sm" type="button" data-track="${esc(p.id)}">Track</button>`}
+ <a class="btn sm" href="${esc(u||findPage(p))}" target="_blank" rel="noopener">${u?"Faculty page":"Find page"}</a><a class="btn sm" href="${esc(scholar(p))}" target="_blank" rel="noopener">Scholar</a>
+ <button class="btn sm" type="button" data-pedit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button></div></article>`}
+$("#q").addEventListener("input",e=>{F.q=e.target.value;shown=60;renderFind()});
+$("#ftype").addEventListener("change",e=>{F.type=e.target.value;fillInst();shown=60;renderFind()});
+$("#fi").addEventListener("change",e=>{F.inst=e.target.value;shown=60;renderFind()});
+$("#fd").addEventListener("change",e=>{F.dept=e.target.value;shown=60;renderFind()});
+$("#fhide").addEventListener("change",e=>{F.hide=e.target.checked;renderFind()});
+$("#more").addEventListener("click",()=>{shown+=60;renderFind()});
+function newTrack(p){return{id:p.id,pid:p.id,name:p.name,inst:p.inst,dept:p.dept,status:"shortlisted",type:"Summer internship",pri:"2",email:p.email||"",added:today(),notes:""}}
+
+/* ---------- tracker ---------- */
+const TF={q:"",st:"",inst:"",due:false};
+$("#tst").innerHTML+=ST.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+$("#tin").innerHTML+=INST.map(i=>`<option value="${i.k}">${esc(i.n)}</option>`).join("");
+function renderTrack(){
+ const all=[...track.values()],t=today(),q=TF.q.toLowerCase();
+ let rows=all.filter(x=>(!TF.st||x.status===TF.st)&&(!TF.inst||x.inst===TF.inst)&&(!TF.due||isDue(x))&&(!q||[x.name,iName(x.inst),dName(x.dept),x.notes,x.type].join(" ").toLowerCase().includes(q)));
+ rows.sort((a,b)=>(isDue(b)-isDue(a))||((a.pri||"2").localeCompare(b.pri||"2"))||((b.updated||0)-(a.updated||0)));
+ $("#dueBtn").textContent=TF.due?"Show everyone":`Follow-ups due (${all.filter(isDue).length})`;$("#dueBtn").classList.toggle("on",TF.due);
+ if(!all.length)$("#tbl").innerHTML=`<div class="empty"><h3>Nobody tracked yet</h3><p>Find a professor, then press Track or Draft mail. Everyone you write to lands here.</p><p><a class="btn main" href="#find">Find professors</a></p></div>`;
+ else if(!rows.length)$("#tbl").innerHTML=`<div class="empty">No one matches these filters.</div>`;
+ else $("#tbl").innerHTML=`<div class="tbl"><table class="stack"><thead><tr><th>Professor</th><th>Stage</th><th>Mailed</th><th>Follow up</th><th>Kind</th><th>Notes</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.pri==="1"?` <span class="red small">High</span>`:""}<br><span class="mute small">${esc(dName(x.dept))}, ${esc(iName(x.inst))}</span>${x.email?`<br><span class="small">${esc(x.email)}</span>`:""}</td>
+ <td><select data-stage="${esc(x.id)}" aria-label="Stage for ${esc(x.name)}">${ST.map(([k,l])=>`<option value="${k}"${x.status===k?" selected":""}>${l}</option>`).join("")}</select></td>
+ <td class="nowrap">${esc(fmtD(x.mailed))}</td><td class="${isDue(x)?"red":"nowrap"}">${esc(fmtD(x.follow))}</td><td class="small">${esc(x.type||"")}</td><td class="small">${esc((x.notes||"").slice(0,140))}${x.body?`<br><span class="mute">Draft saved</span>`:""}</td>
+ <td><div class="acts"><button class="btn sm" type="button" data-draft="${esc(x.pid||x.id)}">${isDue(x)?"Write follow-up":"Mail"}</button><button class="btn sm" type="button" data-tedit="${esc(x.id)}">Edit</button></div></td></tr>`).join("")}</tbody></table></div>`;
+ // kpis
+ const reach=k=>all.filter(x=>ORDER.indexOf(x.status)>=ORDER.indexOf(k)).length;const mailed=reach("mailed")+all.filter(x=>x.status==="closed"&&x.mailed).length;const rep=reach("replied");
+ $("#kpis").innerHTML=[[mailed,"Mails sent"],[mailed?Math.round(rep/mailed*100)+"%":"–","Reply rate"],[all.filter(isDue).length,"Follow-ups due today"],[all.filter(x=>x.status==="shortlisted").length,"Shortlisted, not yet mailed"]].map(([n,l])=>`<div><b>${n}</b><span class="small mute">${l}</span></div>`).join("");
+ const bars=(el,key,nm)=>{const m=new Map();all.filter(x=>x.status!=="shortlisted").forEach(x=>{const k=x[key];m.set(k,(m.get(k)||0)+1)});const mx=Math.max(1,...m.values());
+  $(el).innerHTML=m.size?[...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div><span>${esc(nm(k))}</span><i><b style="width:${v/mx*100}%"></b></i><b>${v}</b></div>`).join(""):`<p class="mute small">Appears once you mark mails as sent.</p>`};
+ bars("#byInst","inst",iName);bars("#byDept","dept",dName);
+ $("#saveState").textContent=(store.on.track?"Saved privately to your account.":"Saved in this browser only.")+` ${all.length} tracked.`}
+$("#tq").addEventListener("input",e=>{TF.q=e.target.value;renderTrack()});
+$("#tst").addEventListener("change",e=>{TF.st=e.target.value;renderTrack()});
+$("#tin").addEventListener("change",e=>{TF.inst=e.target.value;renderTrack()});
+$("#dueBtn").addEventListener("click",()=>{TF.due=!TF.due;renderTrack()});
+function setStage(x,s){x={...x,status:s};const t=today();
+ if(s==="mailed"){x.mailed=x.mailed||t;x.follow=addDays(x.mailed,3)}
+ if(s==="followed"){x.followed=t;x.follow=addDays(t,4)}
+ if(!["mailed","followed"].includes(s))x.follow=x.follow&&ORDER.indexOf(s)>2?"":x.follow;
+ return x}
+document.addEventListener("change",e=>{const s=e.target.closest("[data-stage]");if(!s)return;const x=setStage(track.get(s.dataset.stage),s.value);putTrack(x);
+ if(s.value==="replied")toast("They replied. Use Reply after they answered in the drafter.");else if(s.value==="mailed")toast("Follow-up set for "+fmtD(x.follow))});
+
+/* tracker dialog */
+const tdlg=$("#tdlg"),tf=$("#tf");let tEdit=null;
+tf.elements.status.innerHTML=ST.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+function openT(id){tEdit=track.get(id);if(!tEdit)return;tf.reset();$("#tdT").textContent=tEdit.name;$("#tdW").textContent=dName(tEdit.dept)+", "+iName(tEdit.inst);
+ for(const k of["status","type","mailed","follow","email","pri","notes"])tf.elements[k].value=tEdit[k]||(k==="pri"?"2":"");$("#tdel").textContent="Remove from tracker";delete $("#tdel").dataset.sure;tdlg.showModal()}
+tdlg.addEventListener("close",()=>{if(tdlg.returnValue!=="save"||!tEdit)return;let x={...tEdit};const old=x.status;
+ for(const k of["status","type","mailed","follow","email","pri","notes"])x[k]=tf.elements[k].value.trim();
+ if(x.status!==old&&!tf.elements.follow.value)x=setStage(x,x.status);putTrack(x);toast("Saved")});
+$("#tdel").addEventListener("click",()=>{const b=$("#tdel");if(b.dataset.sure){dropTrack(tEdit.id);tdlg.close("cancel");toast("Removed")}else{b.dataset.sure=1;b.textContent="Press again to remove"}});
+
+/* professor dialog */
+const pdlg=$("#pdlg"),pf=$("#pf");let pEdit=null;
+pf.elements.inst.innerHTML=INST.map(i=>`<option value="${i.k}">${esc(i.n)}</option>`).join("");
+pf.elements.dept.innerHTML=DEPTS.map(d=>`<option value="${d.k}">${esc(d.n)}</option>`).join("");
+function openP(id){pEdit=id?PBY[id]:null;const p=pEdit||{inst:F.inst||"iitb",dept:F.dept||"cse",tags:[]};pf.reset();$("#pdT").textContent=pEdit?"Edit "+p.name:"Add a professor";
+ for(const k of["name","desig","inst","dept","email","url"])pf.elements[k].value=p[k]||"";pf.elements.tags.value=(p.tags||[]).join(", ");
+ const pd=$("#pdel");pd.hidden=!pEdit;pd.textContent="Remove from list";delete pd.dataset.sure;pdlg.showModal()}
+pdlg.addEventListener("close",()=>{if(pdlg.returnValue!=="save")return;const v=k=>pf.elements[k].value.trim();if(!v("name"))return;
+ const id=pEdit?pEdit.id:slug(v("name")+"-"+v("inst"));
+ const p={...(custom.get(id)||{}),id,name:v("name"),desig:v("desig"),inst:v("inst"),dept:v("dept"),email:v("email"),url:safeUrl(v("url")),tags:v("tags").split(",").map(s=>s.trim()).filter(Boolean),src:pEdit?.src==="seed"?"edited":(pEdit?.src||"you")};
+ delete p.hidden;putProf(p);const t=track.get(id);if(t)putTrack({...t,name:p.name,inst:p.inst,dept:p.dept,email:t.email||p.email});toast(pEdit?"Saved":"Added "+p.name)});
+$("#pdel").addEventListener("click",()=>{const b=$("#pdel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Press again to remove";return}
+ if(BASE.some(x=>x.id===pEdit.id))putProf({id:pEdit.id,hidden:true});else dropProf(pEdit.id);pdlg.close("cancel");toast("Removed from the list")});
+$("#addProf").addEventListener("click",()=>openP(null));
+
+/* ---------- drafter ---------- */
+const D=Object.assign({pid:"",kind:"first",tone:"formal",area:"",hook:"",email:"",extra:"",dirty:false,subj:"",body:"",research:""},ls.get("rf-draft",{}));
+function cur(){return PBY[D.pid]||(track.get(D.pid)?{...track.get(D.pid),tags:[]}:null)}
+function loadDraft(id){const p=PBY[id]||track.get(id);if(!p)return;const t=track.get(id);
+ Object.assign(D,{pid:id,area:(p.tags||[])[0]||dName(p.dept),hook:"",extra:"",email:t?.email||p.email||"",dirty:false,research:""});
+ D.kind=t&&isDue(t)?"follow":t&&ORDER.indexOf(t.status)>=3?"thanks":"first";
+ if(t?.body&&t.status==="shortlisted"){D.subj=t.subject;D.body=t.body;D.dirty=true}
+ $("#aiOut").innerHTML="";syncDraftInputs();draft()}
+const setv=(id,v)=>{const el=$(id);if(el!==document.activeElement)el.value=v};
+function syncDraftInputs(){const p=cur();setv("#dpq",p?label(p):"");setv("#dk",D.kind);setv("#dtone",D.tone);setv("#darea",D.area);setv("#dhook",D.hook);setv("#dem",D.email);setv("#dx",D.extra);
+ $("#dal").innerHTML=(p?.tags||[]).map(t=>`<option value="${esc(t)}">`).join("");
+ const t=p&&track.get(p.id);
+ $("#dsel").innerHTML=p?`<h3>${esc(p.name)}</h3><p class="small mute" style="margin:0">${esc(dName(p.dept))}, ${esc(iName(p.inst))}${p.tags?.length?" · "+esc(p.tags.join(", ")):""}</p>${t?`<p class="small" style="margin:6px 0 0">In your tracker: <b>${esc(stName(t.status))}</b>${t.mailed?", mailed "+esc(fmtD(t.mailed)):""}</p>`:""}<div class="acts" style="margin-top:8px"><a class="btn sm" href="${esc(safeUrl(p.url)||findPage(p))}" target="_blank" rel="noopener">${safeUrl(p.url)?"Faculty page":"Find their page and email"}</a><a class="btn sm" href="${esc(scholar(p))}" target="_blank" rel="noopener">Their papers on Scholar</a></div>`:`<p class="small" style="margin:0">Pick a professor above, or press Draft mail on any card in Find professors.</p>`}
+function para(...a){return a.filter(Boolean).join(" ")}
+function tpl(){const p=cur(),P=profile,tone=D.tone;
+ const prof=p?`Prof. ${surname(p.name)}`:"Professor";const area=(D.area||"your research").trim();const al=area.charAt(0).toLowerCase()+area.slice(1);
+ const me=P.name||"Your name";const who=para(`I am ${me}, a ${P.year||"third-year"} ${P.degree||"B.Tech"} student of ${P.branch||"your branch"} at ${P.college||"your college"}${P.cgpa?` (CGPA ${P.cgpa})`:""}.`);
+ const period=P.period||"this summer";
+ const mode=P.mode==="remote"?"working remotely":P.mode==="onsite"?"working in person at your lab":"working in person at your lab, or remotely if that suits you better";
+ const projects=(P.projects||"").split("\n").map(s=>s.trim().replace(/^[-•*]\s*/,"")).filter(Boolean).slice(0,tone==="concise"?2:3);
+ const sig=[`Regards,`,me,[P.year&&P.branch?`${P.year.replace(/^./,c=>c.toUpperCase())} ${P.branch}`:"",P.college].filter(Boolean).join(", "),P.phone,P.email,P.links].filter(Boolean).join("\n");
+ const hook=D.hook.trim().replace(/\.$/,"");
+ const extra=D.extra.trim();
+ const cv=P.cv?` (also here: ${P.cv})`:"";
+ let s,b;
+ if(D.kind==="follow"){const t=p&&track.get(p.id);s=`Following up: ${t?.subject||`research internship request, ${period}`}`;
+  b=[`Dear ${prof},`,
+  para(`I wrote to you${t?.mailed?` on ${fmtD(t.mailed)}`:" recently"} asking about a research internship in your group during ${period}. I know you receive many such mails, so I will keep this short.`),
+  para(`I am still keen to work on ${al}, and I would be glad to help with any part of your group's work that needs an extra pair of hands.`,extra),
+  `I have attached my CV again${cv}. Thank you for considering it.`,sig].join("\n\n")}
+ else if(D.kind==="thanks"){s=`Re: research internship, ${me}`;
+  b=[`Dear ${prof},`,`Thank you for your reply and for considering me.`,
+  para(`I would be happy to talk at any time that suits you, and I can prepare anything you would like me to read or try beforehand.`,`I am free during ${period}.`,extra),
+  sig].join("\n\n")}
+ else{const remote=D.kind==="remote";
+  s=remote?`Remote research project in ${area}: ${me}, ${P.year||""} ${P.branch||""}, ${P.college||""}`:`Research internship request (${period}), ${area}: ${me}, ${P.college||""}`;
+  s=s.replace(/\s+/g," ").replace(/,\s*$/,"").replace(/,\s*,/g,",").trim();
+  const ask=remote?`I am writing to ask whether I could work with your group on a remote, part-time project alongside my semester, for about 10 to 12 hours a week.`:`I am writing to ask whether there might be a place for me as a research intern in your group during ${period}.`;
+  const why=hook?`I read ${hook}, and it is the main reason I am writing to you. It connects closely with what I have been working on.`:`I am particularly drawn to your work on ${al}, which connects closely with what I have been working on.`;
+  b=[`Dear ${prof},`,para(who,ask),why,
+  projects.length?(tone==="concise"?"Relevant work:\n":"Some relevant work:\n")+projects.map(x=>"- "+x).join("\n"):"",
+  para(P.skills&&tone!=="concise"?`I work comfortably with ${P.skills}.`:"",P.ach&&tone==="warm"?P.ach.replace(/\.?$/,"."):"",extra),
+  para(remote?`I am happy to start with a small task so you can judge my work.`:`I would be glad to work on whatever problem is most useful to your group, ${mode}.`,`I have attached my CV${cv}.`),
+  tone==="warm"?"If you have no opening this time, I would be grateful for any pointer to a colleague who might. Thank you for your time.":"Thank you for your time.",
+  sig].filter(Boolean).join("\n\n")}
+ return{s,b}}
+function draft(){if(!D.dirty){const r=tpl();D.subj=r.s;D.body=r.b}$("#ms").value=D.subj;$("#mb").value=D.body;updMail();ls.set("rf-draft",D)}
+function updMail(){const w=(D.body.match(/\S+/g)||[]).length;$("#wc").innerHTML=`${w} words${w>220?` <span class="red">: try to cut it below 200</span>`:""}`;
+ $("#reset").hidden=!D.dirty;const em=D.email.trim();const mto=$("#mto");
+ if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){mto.hidden=false;mto.href=`mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(D.subj)}&body=${encodeURIComponent(D.body)}`;$("#mtoTxt").textContent="To: "+em+". If the mail app does not open, copy the text and paste it into Gmail. Attach your CV before you send."}
+ else{mto.hidden=true;$("#mtoTxt").textContent=cur()?"Add their email on the left to open this in your mail app.":""}}
+$("#dpq").addEventListener("change",e=>{const p=PROFS.find(x=>label(x)===e.target.value);if(p)loadDraft(p.id)});
+for(const[id,k]of[["#dk","kind"],["#dtone","tone"],["#darea","area"],["#dhook","hook"],["#dem","email"],["#dx","extra"]])$(id).addEventListener("input",e=>{D[k]=e.target.value;if(k==="kind")D.dirty=false;draft()});
+$("#ms").addEventListener("input",e=>{D.subj=e.target.value;D.dirty=true;updMail();ls.set("rf-draft",D)});
+$("#mb").addEventListener("input",e=>{D.body=e.target.value;D.dirty=true;updMail();ls.set("rf-draft",D)});
+$("#reset").addEventListener("click",()=>{D.dirty=false;draft()});
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cp]");if(c){const k=c.dataset.cp;copy(k==="s"?D.subj:k==="b"?D.body:`Subject: ${D.subj}\n\n${D.body}`)}});
+function ensureTrack(){const p=cur();if(!p){toast("Pick a professor first.");return null}return track.get(p.id)||newTrack(p)}
+$("#saveDraft").addEventListener("click",()=>{const t=ensureTrack();if(!t)return;putTrack({...t,email:D.email||t.email,subject:D.subj,body:D.body});toast("Draft saved in tracker")});
+$("#markSent").addEventListener("click",()=>{let t=ensureTrack();if(!t)return;t={...t,email:D.email||t.email,subject:D.subj,body:D.body};
+ if(D.kind==="follow")t=setStage(t,"followed");else if(D.kind==="thanks"){if(ORDER.indexOf(t.status)<3)t.status="replied"}else{t.mailed="";t=setStage(t,"mailed")}
+ putTrack(t);toast(t.follow?"Marked. Follow up on "+fmtD(t.follow):"Marked in tracker")});
+
+/* card + tracker actions */
+document.addEventListener("click",e=>{const d=e.target.closest("[data-draft]"),tr=e.target.closest("[data-track]"),te=e.target.closest("[data-tedit]"),pe=e.target.closest("[data-pedit]"),tg=e.target.closest("[data-tag]"),ad=e.target.closest("[data-adddisc]");
+ if(d){loadDraft(d.dataset.draft);location.hash="draft";scrollTo(0,0)}
+ if(tr){const p=PBY[tr.dataset.track];if(p){putTrack(newTrack(p));toast("Tracking "+p.name)}}
+ if(te)openT(te.dataset.tedit);if(pe)openP(pe.dataset.pedit);
+ if(tg){F.q=tg.dataset.tag;$("#q").value=F.q;shown=60;renderFind()}
+ if(ad)addDisc(+ad.dataset.adddisc,ad)});
+
+/* ---------- profile ---------- */
+const PF=["name","college","degree","year","branch","cgpa","skills","projects","ach","cv","links","phone","email","period","mode"];
+function fillProfile(){for(const k of PF){const el=$("#p-"+k);if(el&&document.activeElement!==el&&profile[k]!=null)el.value=profile[k]}meter()}
+function meter(){const need=["name","college","branch","year","skills","projects","cv"];const n=need.filter(k=>(profile[k]||"").trim()).length;$("#pmeter").style.width=n/need.length*100+"%";$("#pmeter").title=`${n} of ${need.length} key fields filled`}
+$("#pfm").addEventListener("input",e=>{const k=e.target.id.replace("p-","");if(!PF.includes(k))return;profile={...profile,[k]:e.target.value};meter();saveProfile();if(!D.dirty)draft()});
+
+/* ---------- programmes ---------- */
+$("#progs").innerHTML=PROGS.map(p=>`<div class="prog"><div><h3>${esc(p.n)}</h3><p class="small" style="margin:0 0 4px">${esc(p.w)}</p><p class="small mute" style="margin:0">${esc(p.win)}</p></div><div class="acts">${p.u?`<a class="btn sm" href="${esc(p.u)}" target="_blank" rel="noopener">Website</a>`:""}<a class="btn sm" href="${esc(google(p.q))}" target="_blank" rel="noopener">This year's notice</a></div></div>`).join("");
+$("#others").innerHTML=`<div class="links">${OTHERS.map(o=>`<a href="${esc(google(o+" summer internship for students"))}" target="_blank" rel="noopener">${esc(o)}</a>`).join("")}</div><p class="small mute" style="margin-top:10px">IISER Pune and ISI Kolkata are already in the directory under Other. For anywhere else, add the professor under the closest institute and write the real one in the tracker notes.</p>`;
+
+/* ---------- CSV ---------- */
+function csv(){const H=["professor","institute","department","stage","kind","priority","email","mailed","follow_up","added","notes","subject"];const c=v=>{v=String(v??"");return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ return[H.join(","),...[...track.values()].map(x=>[x.name,iName(x.inst),dName(x.dept),stName(x.status),x.type,{"1":"High","2":"Normal","3":"Low"}[x.pri||"2"],x.email,x.mailed,x.follow,x.added,x.notes,x.subject].map(c).join(","))].join("\n")}
+$("#csvCopy").addEventListener("click",()=>copy(csv()));
+
+/* ---------- routing ---------- */
+const VIEWS=["find","tracker","draft","programs","profile"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"find";$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v))}
+addEventListener("hashchange",route);
+
+function renderAll(){renderPipe();renderFind();renderTrack();if(cur())syncDraftInputs()}
+buildProfs();fillProfile();syncDraftInputs();draft();renderAll();route();
+
+/* ---------- Claude ---------- */
+let sample=null;
+const aiErr=(e,el)=>{if(e?.code==="not_granted"){el.innerHTML=`<p class="small mute">Claude was not allowed for this page.</p>`;return}el.innerHTML=`<p class="small red">${esc(e?.code==="rate_limited"?"Too many requests just now. Try again in a minute.":"Claude could not answer: "+(e?.message||"unknown error"))}</p>`};
+let discRes=[];
+$("#discBtn").addEventListener("click",async()=>{const out=$("#discOut"),b=$("#discBtn");
+ if(!F.inst&&!F.dept&&!F.q.trim()){out.innerHTML=`<p class="small red">Pick an institute, a department or type an interest first.</p>`;return}
+ const scope=[F.inst?iName(F.inst):F.type?F.type+"s in India":"IITs, IISc, IIIT Hyderabad or top NITs in India",F.dept?"department of "+dName(F.dept):"",F.q.trim()?"working on "+F.q.trim():""].filter(Boolean).join(", ");
+ b.disabled=true;out.innerHTML=`<p class="small">Searching faculty pages for ${esc(scope)}. This can take a minute.</p>`;
+ const known=PROFS.filter(p=>(!F.inst||p.inst===F.inst)&&(!F.dept||p.dept===F.dept)).map(p=>p.name).slice(0,80).join("; ");
+ try{const r=await sample.json(`Find current faculty members (professors, associate and assistant professors) at: ${scope}.
+Use official institute and department web pages first. Return up to 15 people who are currently on the faculty.
+Skip these, already known: ${known||"none"}.
+Return only JSON: an array of objects with keys "name" (no "Prof." or "Dr."), "designation", "institute" (full name), "department", "interests" (array of 2 to 5 short research areas), "profile_url" (official page, https), "email" (only if shown on an official page, else "").`,{webSearch:true});
+  discRes=(Array.isArray(r)?r:r?.results||r?.faculty||[]).filter(x=>x&&x.name).slice(0,20);
+  out.innerHTML=discRes.length?`<p class="small">${discRes.length} found. Add the ones you want; they join the directory and you can edit them.</p>`+discRes.map((x,i)=>`<div class="prog"><div><h3>${esc(x.name)}</h3><p class="small mute" style="margin:0">${esc([x.designation,x.department,x.institute].filter(Boolean).join(", "))}</p><p class="small" style="margin:4px 0 0">${esc((x.interests||[]).join(", "))}</p>${safeUrl(x.profile_url)?`<p class="small" style="margin:4px 0 0"><a href="${esc(x.profile_url)}" target="_blank" rel="noopener">Source page</a></p>`:""}</div><div><button class="btn sm main" type="button" data-adddisc="${i}">Add</button></div></div>`).join(""):`<p class="small">Nothing found. Try a broader filter.</p>`}
+ catch(e){aiErr(e,out)}finally{b.disabled=false}});
+function guessInst(s){s=(s||"").toLowerCase();if(F.inst)return F.inst;const hit=INST.find(i=>s.includes(i.n.toLowerCase())||s.includes(i.n.toLowerCase().replace("iit ","indian institute of technology ")));return hit?.k||"iitb"}
+function guessDept(s){s=(s||"").toLowerCase();if(F.dept)return F.dept;const hit=DEPTS.find(d=>d.s.split(" ").some(w=>w.length>4&&s.includes(w)));return hit?.k||"cse"}
+function addDisc(i,btn){const x=discRes[i];if(!x)return;const inst=guessInst(x.institute),id=slug(x.name+"-"+inst);
+ putProf({id,name:String(x.name).replace(/^(prof\.?|dr\.?)\s+/i,""),desig:String(x.designation||""),inst,dept:guessDept(x.department),tags:(Array.isArray(x.interests)?x.interests:[]).map(String).slice(0,6),email:String(x.email||""),url:safeUrl(x.profile_url),src:"claude"});
+ btn.disabled=true;btn.textContent="Added"}
+$("#aiLook").addEventListener("click",async()=>{const p=cur(),out=$("#aiOut"),b=$("#aiLook");if(!p){toast("Pick a professor first.");return}
+ b.disabled=true;out.innerHTML=`<p class="small">Looking up ${esc(p.name)}'s recent work...</p>`;
+ try{const r=await sample(`Professor ${p.name}, ${dName(p.dept)}, ${iName(p.inst)}, India. Using their official faculty page, lab page and Google Scholar or DBLP, summarise in plain text:
+1. Current research areas in 2 or 3 lines.
+2. Three to five recent papers or projects (title, year, one line on what it does).
+3. Their official email and lab page if shown on an official page.
+4. Whether their page says anything about taking interns or students.
+Plain text, no markdown headings. If you cannot find this person at this institute, say so clearly.`,{webSearch:true});
+  D.research=r.text||"";
+  out.innerHTML=`<pre></pre>${(r.sources||[]).filter(s=>safeUrl(s.url)).length?`<p class="small" style="margin-top:8px">Sources: ${(r.sources||[]).filter(s=>safeUrl(s.url)).slice(0,6).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a>`).join(" · ")}</p>`:""}<p class="small mute">Copy one paper into "What of their work you read" if it interests you. Claude's next draft will also use this summary.</p>`;
+  out.querySelector("pre").textContent=D.research;
+  const m=D.research.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(?:ac\.in|edu|in|org|com)/);if(m&&!D.email){D.email=m[0];$("#dem").value=D.email;updMail()}}
+ catch(e){aiErr(e,out)}finally{b.disabled=false}});
+$("#aiWrite").addEventListener("click",async()=>{const p=cur(),b=$("#aiWrite");if(!p){toast("Pick a professor first.");return}
+ const P=profile,t=track.get(p.id);b.disabled=true;const old=b.textContent;b.textContent="Writing...";
+ const kinds={first:"a first cold email asking for a summer research internship",remote:"a first cold email asking for a remote, part-time research project during the semester",follow:"a short, polite follow-up to a cold email that got no reply"+(t?.mailed?` (first mail sent ${t.mailed})`:""),thanks:"a reply after the professor answered positively, thanking them and offering times to talk"};
+ try{const r=await sample.json(`Write ${kinds[D.kind]} from an Indian undergraduate to a professor.
+Professor: ${p.name}, ${dName(p.dept)}, ${iName(p.inst)}. Listed interests: ${(p.tags||[]).join(", ")||"unknown"}.
+Area the student wants to mention: ${D.area||"(choose the best match)"}.
+What of the professor's work the student read: ${D.hook||"(nothing given: do not claim the student read any specific paper)"}.
+${D.research?"Background on the professor's recent work (use only to pick a relevant angle; do not claim the student read papers they did not name):\n"+D.research.slice(0,2500):""}
+Student: ${JSON.stringify({name:P.name,degree:P.degree,year:P.year,branch:P.branch,college:P.college,cgpa:P.cgpa,skills:P.skills,projects:P.projects,achievements:P.ach,cv_link:P.cv,links:P.links,phone:P.phone,email:P.email,available:P.period,work_mode:P.mode})}
+Extra from the student: ${D.extra||"none"}.
+${D.kind==="follow"&&t?.subject?"Original subject: "+t.subject:""}
+Rules: tone ${D.tone}; under ${D.tone==="concise"?120:190} words; address as "Dear Prof. ${surname(p.name)},"; plain text, no markdown, short paragraphs, at most 3 bullet points starting with "- "; no flattery, no clichés like "esteemed" or "I am writing to express my keen interest"; never invent facts about the student; say the CV is attached; end with a signature from the student's details.
+Return only JSON: {"subject": "...", "body": "..."}`,{modelTier:"default"});
+  if(r?.body){D.subj=String(r.subject||D.subj);D.body=String(r.body);D.dirty=true;$("#ms").value=D.subj;$("#mb").value=D.body;updMail();ls.set("rf-draft",D);toast("Claude's draft is in. Edit it as you like.")}else toast("Claude returned nothing usable. Try again.")}
+ catch(e){aiErr(e,$("#aiOut"))}finally{b.disabled=false;b.textContent=old}});
+
+/* ---------- colour mode ---------- */
+function setMode(m){const r=document.documentElement;if(m==="light"||m==="dark")r.dataset.mode=m;else{delete r.dataset.mode;m="auto"}
+ try{localStorage.setItem("rf-mode",m)}catch(e){}$$(".mode button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===m)))}
+setMode(document.documentElement.dataset.mode||"auto");
+$(".mode").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b)setMode(b.dataset.mode)});
+
+/* ---------- Gmail drafts ---------- */
+const GM="Gmail a2feee99";let mcp=null,cvFile=null;
+$("#cvf").addEventListener("change",e=>{cvFile=e.target.files[0]||null;if(cvFile&&cvFile.size>16*1024*1024){cvFile=null;e.target.value="";toast("That file is over 16 MB.")}});
+const gmMsg={needs_reauth:"Your Gmail connection has lapsed. Reconnect Gmail in claude.ai Settings, Connectors, then try again.",server_not_connected:"That Gmail account isn't connected. Check claude.ai Settings, Connectors.",selection_required:"Claude needs you to choose which Gmail account to use. Pick it in the prompt, then try again.",not_in_manifest:"Gmail isn't allowed for this page. Allow it when asked, then try again.",approval_required:"Saving a draft needs your approval. Press the button again and choose Allow.",blocked_by_policy:"Saving Gmail drafts isn't available here.",not_granted:"Gmail isn't available in this view.",capability_disabled:"Gmail isn't available in this view."};
+$("#gmBtn").addEventListener("click",async()=>{const out=$("#gmOut"),b=$("#gmBtn"),em=D.email.trim();
+ if(!D.body.trim()){toast("The mail is empty.");return}
+ if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){out.textContent="Their email doesn't look right. Fix it or leave it empty.";return}
+ const input={subject:D.subj,body:D.body};if(em)input.to=[em];
+ if(cvFile)input.attachments=[{content:{$file:{data:cvFile,name:cvFile.name,type:"application/pdf"}},filename:cvFile.name,mimeType:"application/pdf"}];
+ b.disabled=true;b.textContent="Saving...";out.textContent="";
+ try{const r=await mcp.callTool(GM,"create_draft",input);const pl=r?.payload||{};const url=safeUrl(pl.viewUrl);
+  out.innerHTML=`Saved in Gmail drafts${cvFile?" with your CV attached":""}${em?"":", with no recipient yet"}. ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open the draft</a>`:"Find it in Gmail under Drafts."}`;
+  const p=cur();if(p){const t=track.get(p.id)||newTrack(p);putTrack({...t,email:em||t.email,subject:D.subj,body:D.body,gmailDraft:today(),notes:t.notes||""})}
+  toast("Draft saved in Gmail")}
+ catch(e){const c=e?.code;out.textContent=gmMsg[c]||(["server_unavailable","upstream_error"].includes(c)?"Gmail didn't answer clearly, so the draft may or may not exist. Check Drafts in Gmail before trying again.":c==="tool_error"?"Gmail refused the draft: "+(e.message||"unknown reason"):"Could not save the draft: "+(e?.message||"unknown error"))}
+ finally{b.disabled=false;b.textContent="Save to Gmail drafts"}});
+
+/* ---------- boot capabilities ---------- */
+(async()=>{
+ if(!window.claude?.use)return;
+ claude.use("sample").then(async s=>{if(!s)return;sample=s;$("#aiBox").hidden=false;let lim={};try{lim=await s.limits()}catch(e){}
+  if(lim.webSearch){$("#disc").hidden=false;renderFind()}else{$("#aiLook").hidden=true}}).catch(()=>{});
+ claude.use("mcp").then(async m=>{if(!m)return;mcp=m;$("#gmBox").hidden=false;try{const l=await m.listTools();if(l?.fileArgs)$("#cvWrap").hidden=false}catch(e){}}).catch(()=>{});
+ claude.use("downloads").then(dl=>{if(!dl)return;$("#csvDl").hidden=false;$("#csvDl").addEventListener("click",async()=>{try{await dl.save({filename:"research-applications-"+today()+".csv",data:csv()})}catch(e){toast("Download cancelled.")}})}).catch(()=>{});
+ const[d,u]=await Promise.all([claude.use("db"),claude.use("user")]).catch(()=>[null,null]);if(!d||!u)return;
+ let uid;try{uid=await u.id()}catch(e){return}if(!uid)return;
+ store.db=d;store.base="data/users/"+uid+"/lists/";
+ const sub=(kind,getMap,setMap,key)=>{let first=true;const timer=setTimeout(()=>{if(first)$("#saveState").textContent="Still loading your saved list..."},10000);
+  d.collection(store.base+kind).onSnapshot(snap=>{if(first&&snap.metadata?.fromCache)return;
+   const m=new Map();snap.docs.forEach(s=>{const v=s.data();if(v&&v.id)m.set(v.id,{...v})});
+   if(first){first=false;clearTimeout(timer);store.on[kind]=true;const local=getMap();const extra=[...local.values()].filter(x=>!m.has(x.id));setMap(m);
+    extra.forEach(x=>{m.set(x.id,x);d.doc(store.base+kind+"/"+x.id).set(x).catch(()=>{})});try{localStorage.removeItem(key)}catch(e){}}
+   else setMap(m);
+   if(kind==="profs")buildProfs();renderAll()},err=>{clearTimeout(timer);$("#saveState").textContent="Could not reach your saved list, so changes stay in this browser for now."})};
+ sub("track",()=>track,m=>{track=m},"rf-track");
+ sub("profs",()=>custom,m=>{custom=m},"rf-profs");
+ try{const s=await d.doc(store.base+"meta/profile").get();store.on.profile=true;
+  if(s.exists){profile={...profile,...s.data()};ls.set("rf-profile",profile);fillProfile();if(!D.dirty)draft()}
+  else if(Object.keys(profile).length>4)saveProfile()}catch(e){}
+})();
+}
+</script>
+</body></html>
