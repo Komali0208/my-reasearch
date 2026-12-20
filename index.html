@@ -30,6 +30,11 @@ header .mute{color:#d3e2f3}
 .mode button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:0;background:transparent;color:#fff;cursor:pointer}
 .mode button[aria-pressed=true]{background:#fff;color:#0b4f8a;font-weight:700}
 .mode button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sync{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 0;font-size:14px}
+.sync button,.sync input{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid #ffffff80;background:transparent;color:#fff}
+.sync button{cursor:pointer}.sync input{background:#ffffff14;width:12em}.sync input::placeholder{color:#d3e2f3}
+.sync button:focus-visible,.sync input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sync .bad{color:#ffc2c2;font-weight:700}
 .pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:18px}
 .pipe button{all:unset;cursor:pointer;background:var(--bg);color:var(--ink);padding:12px 14px;min-height:44px}
 .pipe button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
@@ -111,6 +116,7 @@ footer.band{background:var(--plane);font-size:14px;color:var(--mute)}
 <header class="band"><div class="wrap">
 <div class="top"><h1>Research finder</h1><div class="mode" role="group" aria-label="Colour mode"><button type="button" data-mode="auto">Auto</button><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div></div>
 <p class="mute">Professors at IITs, IISc, IIIT Hyderabad and top NITs. Find a lab, write to them, and keep count of every reply.</p>
+<div class="sync" id="sync" aria-live="polite" hidden></div>
 <div class="pipe" id="pipe"></div>
 <nav aria-label="Views"><a href="#find">Find professors</a><a href="#tracker">Tracker</a><a href="#draft">Mail drafter</a><a href="#programs">Programmes</a><a href="#profile">My profile</a></nav>
 </div></header>
@@ -579,14 +585,66 @@ function buildProfs(){const m=new Map(BASE.map(p=>[p.id,p]));for(const[id,p]of c
  $("#dpl").innerHTML=PROFS.map(p=>`<option value="${esc(label(p))}">`).join("")}
 const label=p=>`${p.name} · ${iName(p.inst)} · ${dName(p.dept)}`;
 const store={db:null,base:"",on:{}};
+/* ---------- shared online copy, when the page is hosted with its /api/data (Vercel) ----------
+   Anyone with the link reads the tracker. Saving needs the password (APP_PASSWORD in Vercel). */
+const srv={on:false,edit:false,pw:ls.get("rf-pw",""),v:0,owner:"",err:"",dirty:false,saving:false,again:false,timer:null,
+ del:Object.assign({track:{},profs:{}},ls.get("rf-del",{}))};
+function ro(){if(srv.on&&!srv.edit){setTimeout(()=>toast("View only. Sign in at the top to make changes."));renderAll();return true}return false}
+async function srvApi(method,body){const h={"Content-Type":"application/json"};if(srv.pw)h.Authorization="Bearer "+srv.pw;
+ const r=await fetch("/api/data",{method,headers:h,body:body?JSON.stringify(body):undefined,cache:"no-store"});
+ if(!(r.headers.get("content-type")||"").includes("json"))throw Object.assign(new Error("No online copy here"),{none:true});
+ const j=await r.json();if(r.status===401)throw Object.assign(new Error(j.error||"Wrong password"),{auth:true});if(!r.ok)throw new Error(j.error||r.statusText);return j}
+function mergeIn(local,remote,del){const out=new Map();for(const src of[remote,local])for(const[id,x]of src){const q=out.get(id);if(!q||(x.updated||0)>(q.updated||0))out.set(id,{...x,id})}
+ for(const[id,x]of out)if((del[id]||0)>=(x.updated||0))out.delete(id);return out}
+const differs=(m,r)=>m.size!==r.size||[...m].some(([id,x])=>!r.has(id)||(r.get(id).updated||0)!==(x.updated||0));
+function applyDoc(d,fromPush){srv.v=d.v||0;srv.owner=d.owner||"";
+ const rt=new Map(Object.entries(d.track||{})),rp=new Map(Object.entries(d.profs||{}));
+ if(srv.edit){
+  for(const k of["track","profs"])for(const[id,t]of Object.entries(d.deleted?.[k]||{}))srv.del[k][id]=Math.max(srv.del[k][id]||0,t);
+  track=mergeIn(track,rt,srv.del.track);custom=mergeIn(custom,rp,srv.del.profs);
+  const sp=d.profile||{};if(!sp.u&&!profile.u&&PF.some(k=>k!=="period"&&k!=="mode"&&String(profile[k]||"").trim()))profile={...profile,u:1};
+  if((sp.u||0)>(profile.u||0)){profile={...profile,...sp};ls.set("rf-profile",profile);fillProfile();if(!D.dirty)draft()}
+  ls.set("rf-track",Object.fromEntries(track));ls.set("rf-profs",Object.fromEntries(custom));ls.set("rf-del",srv.del);
+  const sd=d.deleted||{};const need=differs(track,rt)||differs(custom,rp)||(profile.u||0)>(sp.u||0)||["track","profs"].some(k=>Object.entries(srv.del[k]).some(([id,t])=>((sd[k]||{})[id]||0)<t));
+  if(need&&!fromPush)srvSave()}
+ else{track=rt;custom=rp}
+ buildProfs();renderAll();syncBar()}
+function srvSave(){if(!srv.on||!srv.edit)return;srv.dirty=true;syncBar();clearTimeout(srv.timer);srv.timer=setTimeout(srvPush,600)}
+async function srvPush(){if(srv.saving){srv.again=true;return}srv.saving=true;srv.again=false;
+ try{const d=await srvApi("PUT",{track:Object.fromEntries(track),profs:Object.fromEntries(custom),deleted:srv.del,profile});srv.err="";if(!srv.again)srv.dirty=false;applyDoc(d,true)}
+ catch(e){if(e.auth){srvSignOut("The password was not accepted. Sign in again.")}else{srv.err=e.message;clearTimeout(srv.timer);srv.timer=setTimeout(srvPush,8000)}}
+ finally{srv.saving=false;syncBar();if(srv.again){srv.again=false;srvPush()}}}
+async function srvPull(){if(!srv.on||srv.dirty||srv.saving||document.hidden)return;
+ try{const d=await srvApi("GET");if((d.v||0)!==srv.v)applyDoc(d)}catch(e){if(e.auth)srvSignOut("The password was not accepted. Sign in again.")}}
+function srvSignOut(msg){srv.pw="";srv.edit=false;srv.dirty=false;srv.err="";clearTimeout(srv.timer);ls.set("rf-pw","");srv.v=-1;syncBar(msg);srvPull()}
+function syncBar(msg){const el=$("#sync");if(!srv.on){el.hidden=true;return}
+ const only=srv.edit?0:Object.keys(ls.get("rf-track",{})).filter(id=>!track.has(id)).length;
+ const note=msg?`<span class="bad">${esc(msg)}</span>`:only?`<span class="bad">This browser has ${only} professor${only>1?"s":""} saved only here. Sign in to put them online.</span>`:"";
+ const h=srv.edit?`<span>${srv.err?`<span class="bad">Not saved online yet: ${esc(srv.err)}. Retrying.</span>`:srv.dirty?"Saving online…":"Saved online. Anyone with this link sees your tracker; only you can change it."}</span><button type="button" id="sOut">Sign out</button>${note}`
+  :`<span>View only${srv.owner?`: ${esc(srv.owner)}'s tracker`:""}. It updates by itself.</span><form id="sIn" style="display:contents"><input type="password" id="sPw" placeholder="Password" aria-label="Password to edit" autocomplete="current-password"><button type="submit">Sign in to edit</button></form>${note}`;
+ el.hidden=false;if(el._h!==h){el._h=h;el.innerHTML=h}}
+async function srvBoot(){let d;if(location.protocol==="file:")return;
+ try{d=await srvApi("GET")}catch(e){if(e.none)return;if(e.auth&&srv.pw){srv.pw="";ls.set("rf-pw","");return srvBoot()}
+  const m="Online saving is not working, so changes stay in this browser for now: "+e.message;
+  $("#saveState").textContent=m;const el=$("#sync");el.hidden=false;el.innerHTML=`<span class="bad">${esc(m)}</span>`;return}
+ srv.on=true;srv.edit=!!d.canEdit;applyDoc(d);
+ setInterval(srvPull,20000);addEventListener("focus",srvPull);document.addEventListener("visibilitychange",srvPull);
+ addEventListener("beforeunload",e=>{if(srv.dirty){e.preventDefault();e.returnValue=""}})}
+$("#sync").addEventListener("submit",async e=>{e.preventDefault();const pw=$("#sPw").value.trim();if(!pw)return;srv.pw=pw;
+ try{const d=await srvApi("GET");if(!d.canEdit)throw new Error("Wrong password");ls.set("rf-pw",pw);srv.edit=true;
+  // Bring back what this browser saved before, so nothing typed here is lost.
+  track=new Map(Object.entries(ls.get("rf-track",{})));custom=new Map(Object.entries(ls.get("rf-profs",{})));profile=ls.get("rf-profile",profile);fillProfile();
+  applyDoc(d);toast("Signed in. Changes now save online.")}
+ catch(err){srv.pw="";syncBar(err.message)}});
+$("#sync").addEventListener("click",e=>{if(e.target.id!=="sOut")return;if(srv.dirty&&!confirm("Some changes have not reached the online copy yet. Sign out anyway?"))return;srvSignOut()});
 async function save(kind,id,obj){
  if(store.on[kind]){try{const r=store.db.doc(store.base+kind+"/"+id);obj?await r.set(obj):await r.delete()}catch(e){toast("Could not save. Check your connection.")}}
- else ls.set("rf-"+kind,Object.fromEntries(kind==="track"?track:custom))}
-function putTrack(t){t.updated=Date.now();track.set(t.id,t);renderAll();save("track",t.id,t)}
-function dropTrack(id){track.delete(id);renderAll();save("track",id,null)}
-function putProf(p){custom.set(p.id,p);buildProfs();renderAll();save("profs",p.id,p)}
-function dropProf(id){custom.delete(id);buildProfs();renderAll();save("profs",id,null)}
-let pTimer;function saveProfile(){ls.set("rf-profile",profile);clearTimeout(pTimer);pTimer=setTimeout(async()=>{if(store.on.profile){try{await store.db.doc(store.base+"meta/profile").set(profile)}catch(e){toast("Could not save your profile.")}}},700)}
+ else{ls.set("rf-"+kind,Object.fromEntries(kind==="track"?track:custom));if(srv.on){if(!obj){srv.del[kind][id]=Date.now();ls.set("rf-del",srv.del)}srvSave()}}}
+function putTrack(t){if(ro())return;t.updated=Date.now();track.set(t.id,t);renderAll();save("track",t.id,t)}
+function dropTrack(id){if(ro())return;track.delete(id);renderAll();save("track",id,null)}
+function putProf(p){if(ro())return;p={...p,updated:Date.now()};custom.set(p.id,p);buildProfs();renderAll();save("profs",p.id,p)}
+function dropProf(id){if(ro())return;custom.delete(id);buildProfs();renderAll();save("profs",id,null)}
+let pTimer;function saveProfile(){profile={...profile,u:Date.now()};ls.set("rf-profile",profile);if(srv.edit)srvSave();clearTimeout(pTimer);pTimer=setTimeout(async()=>{if(store.on.profile){try{await store.db.doc(store.base+"meta/profile").set(profile)}catch(e){toast("Could not save your profile.")}}},700)}
 const isDue=t=>t.follow&&t.follow<=today()&&["mailed","followed"].includes(t.status);
 
 /* ---------- pipeline ---------- */
@@ -653,7 +711,7 @@ function renderTrack(){
  const bars=(el,key,nm)=>{const m=new Map();all.filter(x=>x.status!=="shortlisted").forEach(x=>{const k=x[key];m.set(k,(m.get(k)||0)+1)});const mx=Math.max(1,...m.values());
   $(el).innerHTML=m.size?[...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div><span>${esc(nm(k))}</span><i><b style="width:${v/mx*100}%"></b></i><b>${v}</b></div>`).join(""):`<p class="mute small">Appears once you mark mails as sent.</p>`};
  bars("#byInst","inst",iName);bars("#byDept","dept",dName);
- $("#saveState").textContent=(store.on.track?"Saved privately to your account.":"Saved in this browser only.")+` ${all.length} tracked.`}
+ $("#saveState").textContent=(store.on.track?"Saved privately to your account.":srv.on?(srv.edit?"Saved online: anyone with this link sees this tracker, and only you can change it.":"View only. This tracker updates by itself."):"Saved in this browser only.")+` ${all.length} tracked.`}
 $("#tq").addEventListener("input",e=>{TF.q=e.target.value;renderTrack()});
 $("#tst").addEventListener("change",e=>{TF.st=e.target.value;renderTrack()});
 $("#tin").addEventListener("change",e=>{TF.inst=e.target.value;renderTrack()});
@@ -663,7 +721,7 @@ function setStage(x,s){x={...x,status:s};const t=today();
  if(s==="followed"){x.followed=t;x.follow=addDays(t,4)}
  if(!["mailed","followed"].includes(s))x.follow=x.follow&&ORDER.indexOf(s)>2?"":x.follow;
  return x}
-document.addEventListener("change",e=>{const s=e.target.closest("[data-stage]");if(!s)return;const x=setStage(track.get(s.dataset.stage),s.value);putTrack(x);
+document.addEventListener("change",e=>{const s=e.target.closest("[data-stage]");if(!s||ro())return;const x=setStage(track.get(s.dataset.stage),s.value);putTrack(x);
  if(s.value==="replied")toast("They replied. Use Reply after they answered in the drafter.");else if(s.value==="mailed")toast("Follow-up set for "+fmtD(x.follow))});
 
 /* tracker dialog */
@@ -859,6 +917,7 @@ $("#gmBtn").addEventListener("click",async()=>{const out=$("#gmOut"),b=$("#gmBtn
  finally{b.disabled=false;b.textContent="Save to Gmail drafts"}});
 
 /* ---------- boot capabilities ---------- */
+if(!window.claude?.use)srvBoot();
 (async()=>{
  if(!window.claude?.use)return;
  claude.use("sample").then(async s=>{if(!s)return;sample=s;$("#aiBox").hidden=false;let lim={};try{lim=await s.limits()}catch(e){}

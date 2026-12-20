@@ -8,6 +8,26 @@ A single-page tool for finding research internships with professors at IITs, IIS
 - **Programmes**: formal summer programmes (SRFP, SURGE, SPARK, SRIP and others) with links to this year's notices.
 - **Light, dark and automatic colour modes.**
 
-The whole app is `index.html`. Open it in a browser to use it with data saved in that browser. The Claude features (web search for professors, writing mails, Gmail drafts, saving across devices) work only when it runs as a Claude artifact.
+## Sharing the tracker (Vercel)
 
-Professor details were compiled by Claude and may be out of date: check each faculty page before writing.
+On Vercel the tracker is saved in one online database, so it is the same on every browser and device:
+
+- **You** sign in with your password (the bar under the title) and every change saves online.
+- **Anyone you share the link with** sees the tracker, view only, and it updates by itself. They cannot change anything. Your profile (phone, email, CGPA and so on) is never sent to them.
+
+One-time setup in the Vercel project:
+
+1. **Add a database**: *Storage → Create Database → Upstash for Redis* (free plan) → *Connect* it to this project.
+2. **Set your password**: *Settings → Environment Variables* → add `APP_PASSWORD` with a password of your choice.
+3. **Redeploy**: *Deployments* → the latest one → *⋯ → Redeploy*.
+4. Open the site on the browser where you added your professors and sign in. Everything that browser saved goes online.
+
+Until steps 1 to 3 are done, the page says that online saving is not working and keeps changes in that browser only.
+
+## Other ways to open it
+
+- **As a file**: open `index.html` in a browser. Data is saved in that browser only.
+- **On your computer with the online copy**: `npm install`, then `npm run dev` and open http://localhost:3000. The password is `dev`; data is kept in `.data/db.json`.
+- **As a Claude artifact**: web search for professors, writing mails and Gmail drafts work there, and data is saved to your Claude account.
+
+Professor details may be out of date: check each faculty page before writing.
