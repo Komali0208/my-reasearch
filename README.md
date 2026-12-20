@@ -14,6 +14,7 @@ On Vercel the tracker is saved in one online database, so it is the same on ever
 
 - **You** sign in with your password (the bar under the title) and every change saves online.
 - **Anyone you share the link with** sees the tracker, view only, and it updates by itself. They cannot change anything. Your profile (phone, email, CGPA and so on) is never sent to them.
+- **To share just the tracker**, send `https://<your-site>.vercel.app/tracker` (the *Copy tracker link* button copies it). That page shows each professor's stage and dates only: no emails, notes or drafts.
 
 One-time setup in the Vercel project:
 

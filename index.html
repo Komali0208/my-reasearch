@@ -620,7 +620,7 @@ function srvSignOut(msg){srv.pw="";srv.edit=false;srv.dirty=false;srv.err="";cle
 function syncBar(msg){const el=$("#sync");if(!srv.on){el.hidden=true;return}
  const only=srv.edit?0:Object.keys(ls.get("rf-track",{})).filter(id=>!track.has(id)).length;
  const note=msg?`<span class="bad">${esc(msg)}</span>`:only?`<span class="bad">This browser has ${only} professor${only>1?"s":""} saved only here. Sign in to put them online.</span>`:"";
- const h=srv.edit?`<span>${srv.err?`<span class="bad">Not saved online yet: ${esc(srv.err)}. Retrying.</span>`:srv.dirty?"Saving online…":"Saved online. Anyone with this link sees your tracker; only you can change it."}</span><button type="button" id="sOut">Sign out</button>${note}`
+ const h=srv.edit?`<span>${srv.err?`<span class="bad">Not saved online yet: ${esc(srv.err)}. Retrying.</span>`:srv.dirty?"Saving online…":"Saved online. Anyone with this link sees your tracker; only you can change it."}</span><button type="button" id="sCopy">Copy tracker link</button><button type="button" id="sOut">Sign out</button>${note}`
   :`<span>View only${srv.owner?`: ${esc(srv.owner)}'s tracker`:""}. It updates by itself.</span><form id="sIn" style="display:contents"><input type="password" id="sPw" placeholder="Password" aria-label="Password to edit" autocomplete="current-password"><button type="submit">Sign in to edit</button></form>${note}`;
  el.hidden=false;if(el._h!==h){el._h=h;el.innerHTML=h}}
 async function srvBoot(){let d;if(location.protocol==="file:")return;
@@ -637,7 +637,7 @@ $("#sync").addEventListener("submit",async e=>{e.preventDefault();const pw=$("#s
   track=new Map(Object.entries(ls.get("rf-track",{})));custom=new Map(Object.entries(ls.get("rf-profs",{})));profile=ls.get("rf-profile",profile);fillProfile();
   applyDoc(d);toast("Signed in. Changes now save online.")}
  catch(err){srv.pw="";syncBar(err.message)}});
-$("#sync").addEventListener("click",e=>{if(e.target.id!=="sOut")return;if(srv.dirty&&!confirm("Some changes have not reached the online copy yet. Sign out anyway?"))return;srvSignOut()});
+$("#sync").addEventListener("click",e=>{if(e.target.id==="sCopy")return copy(location.origin+"/tracker");if(e.target.id!=="sOut")return;if(srv.dirty&&!confirm("Some changes have not reached the online copy yet. Sign out anyway?"))return;srvSignOut()});
 async function save(kind,id,obj){
  if(store.on[kind]){try{const r=store.db.doc(store.base+kind+"/"+id);obj?await r.set(obj):await r.delete()}catch(e){toast("Could not save. Check your connection.")}}
  else{ls.set("rf-"+kind,Object.fromEntries(kind==="track"?track:custom));if(srv.on){if(!obj){srv.del[kind][id]=Date.now();ls.set("rf-del",srv.del)}srvSave()}}}

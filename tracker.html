@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research applications</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Instrument+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script>try{const m=localStorage.getItem("rf-mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m}catch(e){}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebf0);--mute:light-dark(#566070,#a5acb9);--hd:light-dark(#0b4f8a,#0c2c4c);--pr:light-dark(#0b4f8a,#8cbcef);--car:light-dark(#c1121f,#ff7070);--plane:light-dark(#eef3f9,#18202b);--line:light-dark(#cdd5df,#2d3644);--bar:light-dark(#0b4f8a,#8cbcef)}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+header.band{background:var(--hd);color:#fff}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1}
+h1{font-size:clamp(30px,4.2vw,46px);margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;margin:0 0 12px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
+header .sub{color:#d3e2f3}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:18px}
+.pipe div{background:var(--bg);color:var(--ink);padding:12px 14px}
+.pipe b{display:block;font-family:Literata,Georgia,serif;font-size:clamp(26px,3.4vw,38px);line-height:1}
+.pipe span{font-size:13px;color:var(--mute)}
+section{margin-bottom:36px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.nowrap{white-space:nowrap}
+.pill{display:inline-block;padding:2px 10px;font-size:13px;font-weight:500;background:var(--plane);border:1px solid var(--line)}
+.pill.good{border-color:var(--pr);color:var(--pr)}.pill.end{color:var(--mute)}
+.red{color:var(--car);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.bars div{display:grid;grid-template-columns:minmax(0,12em) 1fr 2.5em;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
+.bars i{display:block;height:10px;background:var(--plane)}.bars i b{display:block;height:100%;background:var(--bar)}
+.bars div>b{text-align:right}
+.empty{background:var(--plane);padding:28px;text-align:center}
+select{font:inherit;font-size:15px;min-height:40px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+@media(max-width:760px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(max-width:640px){thead{display:none}table,tbody,tr,td{display:block}tr{padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}
+ td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font-size:13px}}
+</style>
+</head><body>
+<header class="band"><div class="wrap">
+<h1 id="t">Research applications</h1>
+<p class="sub" id="sub">Loading…</p>
+<div class="pipe" id="pipe"></div>
+</div></header>
+<main class="band"><div class="wrap">
+<section>
+<div class="head"><h2>Professors written to</h2>
+<label class="small">Stage <select id="fst"><option value="">All stages</option></select></label></div>
+<div id="tbl"></div>
+</section>
+<section class="two">
+<div><h2>Where</h2><div class="bars" id="byInst"></div></div>
+<div><h2>By department</h2><div class="bars" id="byDept"></div></div>
+</section>
+<p class="small mute">View only. This page updates by itself.</p>
+</div></main>
+<script>
+const INST=[
+["iitb","IIT Bombay","IIT","iitb.ac.in"],["iitd","IIT Delhi","IIT","iitd.ac.in"],["iitm","IIT Madras","IIT","iitm.ac.in"],["iitk","IIT Kanpur","IIT","iitk.ac.in"],["iitkgp","IIT Kharagpur","IIT","iitkgp.ac.in"],["iitr","IIT Roorkee","IIT","iitr.ac.in"],["iitg","IIT Guwahati","IIT","iitg.ac.in"],["iith","IIT Hyderabad","IIT","iith.ac.in"],["iitbhu","IIT (BHU) Varanasi","IIT","iitbhu.ac.in"],["iitism","IIT (ISM) Dhanbad","IIT","iitism.ac.in"],["iiti","IIT Indore","IIT","iiti.ac.in"],["iitgn","IIT Gandhinagar","IIT","iitgn.ac.in"],["iitrpr","IIT Ropar","IIT","iitrpr.ac.in"],["iitj","IIT Jodhpur","IIT","iitj.ac.in"],["iitp","IIT Patna","IIT","iitp.ac.in"],["iitmandi","IIT Mandi","IIT","iitmandi.ac.in"],["iitbbs","IIT Bhubaneswar","IIT","iitbbs.ac.in"],["iittp","IIT Tirupati","IIT","iittp.ac.in"],["iitpkd","IIT Palakkad","IIT","iitpkd.ac.in"],["iitdh","IIT Dharwad","IIT","iitdh.ac.in"],["iitbhilai","IIT Bhilai","IIT","iitbhilai.ac.in"],["iitgoa","IIT Goa","IIT","iitgoa.ac.in"],["iitjammu","IIT Jammu","IIT","iitjammu.ac.in"],
+["iisc","IISc Bangalore","IISc","iisc.ac.in"],
+["iiith","IIIT Hyderabad","IIIT","iiit.ac.in"],["iiitd","IIIT Delhi","IIIT","iiitd.ac.in"],
+["nitt","NIT Tiruchirappalli","NIT","nitt.edu"],["nitk","NIT Karnataka, Surathkal","NIT","nitk.ac.in"],["nitrkl","NIT Rourkela","NIT","nitrkl.ac.in"],
+["iiserp","IISER Pune","Other","iiserpune.ac.in"],["isi","ISI Kolkata","Other","isical.ac.in"]
+].map(([k,n,t,d])=>({k,n,t,d}));
+const DEPTS=[
+["cse","Computer Science","computer science"],["ee","Electrical Engineering","electrical engineering"],["ece","Electronics and Communication","electronics communication"],["me","Mechanical Engineering","mechanical engineering"],["ae","Aerospace Engineering","aerospace engineering"],["ce","Civil Engineering","civil engineering"],["ch","Chemical Engineering","chemical engineering"],["mm","Metallurgy and Materials","materials science metallurgical"],["bio","Biosciences and Biotech","biotechnology bioengineering"],["bme","Biomedical Engineering","biomedical engineering"],["ed","Engineering Design","engineering design"],["am","Applied Mechanics","applied mechanics"],["dsai","Data Science and AI","data science artificial intelligence"],["en","Energy and Sustainability","energy science engineering"],["es","Earth and Climate Science","earth climate science"],["des","Design and HCI","design"],["cog","Neuroscience and Cognitive Science","cognitive science neuroscience"],["ph","Physics","physics"],["cy","Chemistry","chemistry"],["ma","Mathematics","mathematics"],["ie","Industrial and Systems Engg","industrial systems engineering"],["oe","Ocean Engineering","ocean engineering"],["mn","Mining Engineering","mining engineering"],["tx","Textile Engineering","textile"],["hss","Humanities and Social Sciences","humanities social sciences"],["mgmt","Management","management"]
+].map(([k,n,s])=>({k,n,s}));
+const ST=[["shortlisted","Shortlisted"],["mailed","Mailed"],["followed","Followed up"],["replied","Replied"],["interview","Interview or call"],["offer","Offer"],["closed","No reply or declined"]];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IN=Object.fromEntries(INST.map(i=>[i.k,i])),DP=Object.fromEntries(DEPTS.map(d=>[d.k,d]));
+const iName=k=>IN[k]?.n||k||"",dName=k=>DP[k]?.n||k||"",stName=k=>ST.find(s=>s[0]===k)?.[1]||k||"";
+const ORDER=ST.map(s=>s[0]).slice(0,6);
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmtD=s=>{const[y,m,d]=(s||"").split("-").map(Number);return y?new Date(y,m-1,d).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):""};
+$("#fst").innerHTML+=ST.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("");
+let cur=null,fst="";
+$("#fst").addEventListener("change",e=>{fst=e.target.value;if(cur)show(cur)});
+
+function show(D){
+ const all=D.items||[],today=ymd(new Date());
+ const who=D.owner?`${D.owner}'s research applications`:"Research applications";
+ $("#t").textContent=who;document.title=who;
+ const ago=D.savedAt?Math.round((Date.now()-D.savedAt)/60000):null;
+ $("#sub").textContent=(ago==null?"Nothing saved yet":ago<2?"Updated just now":ago<60?`Updated ${ago} minutes ago`:ago<1440?`Updated ${Math.round(ago/60)} hours ago`:"Updated "+new Date(D.savedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"}))+". This page updates by itself.";
+ const reach=k=>all.filter(x=>ORDER.indexOf(x.status)>=ORDER.indexOf(k)).length;
+ const mailed=reach("mailed")+all.filter(x=>x.status==="closed"&&x.mailed).length,rep=reach("replied");
+ $("#pipe").innerHTML=[[all.length,"Tracked"],[mailed,"Mailed"],[rep,"Replied"],[reach("interview"),"Interview or call"],[reach("offer"),"Offers"],[mailed?Math.round(rep/mailed*100)+"%":"–","Reply rate"]]
+  .map(([n,l])=>`<div><b>${esc(n)}</b><span>${l}</span></div>`).join("");
+ const rows=all.filter(x=>!fst||x.status===fst).sort((a,b)=>(ORDER.indexOf(b.status)-ORDER.indexOf(a.status))||((b.updated||0)-(a.updated||0)));
+ const pill=s=>`<span class="pill${["replied","interview","offer"].includes(s)?" good":s==="closed"?" end":""}">${esc(stName(s))}</span>`;
+ const due=x=>x.follow&&x.follow<=today&&["mailed","followed"].includes(x.status);
+ $("#tbl").innerHTML=!all.length?`<div class="empty">Nobody tracked yet.</div>`:!rows.length?`<div class="empty">No one at this stage.</div>`:
+  `<table><thead><tr><th>Professor</th><th>Stage</th><th>Mailed</th><th>Follow up</th><th>Kind</th></tr></thead><tbody>${rows.map(x=>`<tr>
+  <td><b>${esc(x.name)}</b>${x.pri==="1"?` <span class="red small">High</span>`:""}<br><span class="mute small">${esc([dName(x.dept),iName(x.inst)].filter(Boolean).join(", "))}</span></td>
+  <td data-l="Stage">${pill(x.status)}</td><td class="nowrap" data-l="Mailed">${esc(fmtD(x.mailed))||'<span class="mute">–</span>'}</td>
+  <td class="nowrap${due(x)?" red":""}" data-l="Follow up">${esc(fmtD(x.follow))||'<span class="mute">–</span>'}</td><td class="small" data-l="Kind">${esc(x.type||"")}</td></tr>`).join("")}</tbody></table>`;
+ const bars=(el,key,nm)=>{const m=new Map();all.filter(x=>x.status!=="shortlisted").forEach(x=>m.set(x[key],(m.get(x[key])||0)+1));const mx=Math.max(1,...m.values());
+  $(el).innerHTML=m.size?[...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div><span>${esc(nm(k))}</span><i><b style="width:${v/mx*100}%"></b></i><b>${v}</b></div>`).join(""):`<p class="mute small">Appears once mails are sent.</p>`};
+ bars("#byInst","inst",iName);bars("#byDept","dept",dName);
+}
+
+async function pull(){
+ try{const r=await fetch("/api/progress",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||r.statusText);cur=d;show(d)}
+ catch(e){if(!cur){$("#t").textContent="The tracker is not available right now";$("#sub").textContent=e.message}}
+}
+pull();
+setInterval(()=>{if(!document.hidden)pull()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+</script>
+</body></html>
