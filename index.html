@@ -627,6 +627,7 @@ async function srvBoot(){let d;if(location.protocol==="file:")return;
  try{d=await srvApi("GET")}catch(e){if(e.none)return;if(e.auth&&srv.pw){srv.pw="";ls.set("rf-pw","");return srvBoot()}
   const m="Online saving is not working, so changes stay in this browser for now: "+e.message;
   $("#saveState").textContent=m;const el=$("#sync");el.hidden=false;el.innerHTML=`<span class="bad">${esc(m)}</span>`;return}
+ if(d.ready===false){const m="Online saving is not set up yet: add APP_PASSWORD in Vercel, then redeploy. Until then changes stay in this browser.";$("#saveState").textContent=m;const el=$("#sync");el.hidden=false;el.innerHTML=`<span class="bad">${esc(m)}</span>`;return}
  srv.on=true;srv.edit=!!d.canEdit;applyDoc(d);
  setInterval(srvPull,20000);addEventListener("focus",srvPull);document.addEventListener("visibilitychange",srvPull);
  addEventListener("beforeunload",e=>{if(srv.dirty){e.preventDefault();e.returnValue=""}})}

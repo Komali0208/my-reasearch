@@ -39,7 +39,7 @@ function merge(cur, inc) {
 
 function view(doc, canEdit) {
   const { profile, ...rest } = doc;
-  return canEdit ? { ...rest, profile, canEdit } : { ...rest, owner: String(obj(profile).name || "").trim(), canEdit };
+  return canEdit ? { ...rest, profile, canEdit, ready: true } : { ...rest, owner: String(obj(profile).name || "").trim(), canEdit, ready: !!String(process.env.APP_PASSWORD || "").trim() };
 }
 
 export default async function handler(req, res) {
